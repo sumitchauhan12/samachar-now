@@ -1,0 +1,28 @@
+export const Colors = {
+  background: '#0A0A0A',
+  surface: '#111111',
+  card: '#161616',
+  border: '#2A2A2A',
+  accent: '#FF6B00',
+  accentLight: '#FF8C3A',
+  accentDark: '#CC5500',
+  text: '#F2F2F2',
+  textSecondary: '#A1A1AA',
+  textMuted: '#71717A',
+  success: '#22C55E',
+  error: '#EF4444',
+  warning: '#F59E0B',
+  white: '#FFFFFF',
+  black: '#000000',
+  transparent: 'transparent',
+
+  // Category colors
+  categoryAll: '#FF6B00',
+  categoryIndia: '#FF6B00',
+  categoryWorld: '#3B82F6',
+  categorySports: '#22C55E',
+  categoryEntertainment: '#A855F7',
+  categoryTech: '#06B6D4',
+  categoryBusiness: '#F59E0B',
+  categoryHealth: '#EF4444',
+};

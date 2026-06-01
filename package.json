@@ -1,14 +1,30 @@
 {
   "name": "samachar-now",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
+    "@expo/vector-icons": "^15.1.1",
+    "@google/generative-ai": "^0.24.1",
+    "@react-native-async-storage/async-storage": "^3.1.1",
     "expo": "~56.0.8",
+    "expo-clipboard": "~56.0.3",
+    "expo-haptics": "~56.0.3",
+    "expo-linking": "^56.0.13",
+    "expo-router": "~56.2.8",
+    "expo-sharing": "~56.0.15",
     "expo-status-bar": "~56.0.4",
+    "fast-xml-parser": "^5.8.0",
     "react": "19.2.3",
-    "react-native": "0.85.3"
+    "react-native": "0.85.3",
+    "react-native-gesture-handler": "~3.0.0",
+    "react-native-reanimated": "~4.4.0",
+    "react-native-safe-area-context": "~5.8.0",
+    "react-native-screens": "~4.25.2",
+    "react-native-worklets": "^0.9.1",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@babel/core": "^7.25.2",
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3"
   },
@@ -16,7 +32,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:android": "eas build --platform android --profile preview",
+    "prebuild": "expo prebuild --clean"
   },
   "private": true
 }
