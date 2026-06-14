@@ -16,7 +16,8 @@
       "backgroundColor": "#0A0A0A"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-sharing"
     ],
     "ios": {
       "supportsTablet": false,
@@ -42,7 +43,10 @@
               "host": "samachar-now.app"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -53,6 +57,12 @@
     "experiments": {
       "typedRoutes": true
     },
-    "extra": {}
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d3694e90-1ffa-4636-a0ba-ac0a0b5d84cd"
+      }
+    },
+    "owner": "sumitrajsinghchauhan"
   }
 }
