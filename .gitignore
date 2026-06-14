@@ -32,6 +32,11 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
+
+# Google Play service account key (NEVER commit this!)
+google-service-account.json
+*.json.secret
 
 # typescript
 *.tsbuildinfo
