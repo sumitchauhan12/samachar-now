@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NewsArticle } from '../types/news';
 
-const CACHE_KEY_PREFIX = 'news_cache_v2_';
+const CACHE_KEY_PREFIX = 'news_cache_v3_'; // bumped — forces fresh fetch after bug fix
 const IMAGE_CACHE_KEY_PREFIX = 'og_image_v2_';
 const CACHE_TTL = 30 * 60 * 1000; // 30 min
 const IMAGE_CACHE_TTL = 12 * 60 * 60 * 1000; // 12 hours
@@ -32,6 +32,33 @@ function extractAttr(xml: string, tag: string, attr: string): string {
   const re = new RegExp(`<${tag}[^>]+${attr}=["']([^"']+)["']`, 'i');
   const m = xml.match(re);
   return m ? m[1] : '';
+}
+
+// Decode HTML entities then strip all HTML tags → plain readable text
+function htmlToPlainText(raw: string): string {
+  return raw
+    // 1. Decode common named entities
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&apos;/gi, "'")
+    // 2. Decode numeric entities  &#160;  &#8217; etc.
+    .replace(/&#(\d+);/gi, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    // 3. Now strip actual HTML tags
+    .replace(/<[^>]+>/g, ' ')
+    // 4. Collapse whitespace
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Strip " - Source Name" suffix that Google News appends to titles
+function cleanTitle(title: string): string {
+  // Matches " - Jagran", " - NDTV", " - Times of India" etc at end of string
+  return title.replace(/\s*[-–—]\s*[^-–—]{2,40}$/, '').trim();
 }
 
 function extractImageFromHtml(html: string): string | undefined {
@@ -69,10 +96,11 @@ function parseRSSItems(xml: string): RawItem[] {
     const sourceTagContent = extractTag(raw, 'source');
     const sourceAttrUrl = extractAttr(raw, 'source', 'url');
 
+    const rawTitle = htmlToPlainText(extractTag(raw, 'title'));
     items.push({
-      title: extractTag(raw, 'title').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#\d+;/g, ''),
+      title: cleanTitle(rawTitle),
       link,
-      description: desc,
+      description: htmlToPlainText(desc), // decoded + stripped here
       pubDate: extractTag(raw, 'pubDate'),
       source: sourceTagContent || 'Google News',
       mediaImage: rssImage,
@@ -183,7 +211,7 @@ export async function fetchGoogleNews(
     title: item.title,
     titleHindi: item.title, // will be updated by Gemini
     summaryHindi: '', // will be updated by Gemini
-    description: item.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    description: item.description, // already clean from htmlToPlainText() in parser
     url: item.link,
     imageUrl: item.mediaImage,
     source: item.source,

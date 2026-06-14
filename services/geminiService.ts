@@ -125,11 +125,10 @@ Respond ONLY with valid JSON: {"titleHindi":"...","summaryHindi":"..."}`;
 }
 
 function buildFallback(title: string, description: string): SummaryResult {
-  const cleanDesc = description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  // Trim to roughly 60 words
-  const words = cleanDesc.split(/\s+/).slice(0, 60);
+  // description is already plain text (cleaned in newsService), just trim to 60 words
+  const words = description.trim().split(/\s+/).slice(0, 60);
   return {
-    titleHindi: title.replace(/<[^>]+>/g, '').trim(),
+    titleHindi: title.trim(),
     summaryHindi: words.join(' '),
   };
 }
