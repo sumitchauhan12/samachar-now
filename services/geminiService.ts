@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const GEMINI_CACHE_KEY = 'gemini_v3_';
+const GEMINI_CACHE_KEY = 'gemini_v4_'; // bumped: 60→150 words + stricter Hindi
 // Set your Gemini API key in .env as EXPO_PUBLIC_GEMINI_API_KEY
 const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '';
 const MODEL = 'gemini-2.0-flash-lite';
@@ -59,31 +59,31 @@ export async function summarizeInHindi(
     const cleanDesc = description.trim().slice(0, 1500);
     const cleanTitle = title.trim();
 
-    const prompt = `आप एक हिंदी समाचार संपादक हैं जो एक मोबाइल न्यूज़ ऐप के लिए काम करते हैं।
+    const prompt = `आप एक वरिष्ठ हिंदी समाचार लेखक हैं। नीचे दिए अंग्रेज़ी/हिंदी समाचार को पढ़कर JSON में उत्तर दें।
 
-नीचे दिए समाचार को पढ़ें:
+समाचार:
 शीर्षक: ${cleanTitle}
 विवरण: ${cleanDesc}
 
-निम्नलिखित JSON में उत्तर दें:
-1. "titleHindi": एक प्रभावशाली हिंदी शीर्षक (अधिकतम 12 शब्द)
-2. "summaryHindi": हिंदी में सारांश — ठीक 60 शब्द
+JSON फ़ील्ड:
+1. "titleHindi": सटीक हिंदी शीर्षक (10-14 शब्द, पूर्ण वाक्य)
+2. "summaryHindi": हिंदी में विस्तृत सारांश — लगभग 150 शब्द, 4-5 पूर्ण वाक्यों में
 
-महत्वपूर्ण नियम:
-- सारांश पूरी तरह हिंदी (देवनागरी) में लिखें
-- अंग्रेज़ी शब्द केवल व्यक्तियों के नाम, जगहों के नाम, या संगठनों के नाम के लिए ही उपयोग करें
-- बाकी सभी शब्द हिंदी में — "but", "and", "is", "the", "for" जैसे अंग्रेज़ी शब्द बिल्कुल नहीं
-- सरल, स्पष्ट भाषा — कठिन शब्द नहीं
-- तथ्यों पर आधारित, निष्पक्ष
-- summaryHindi में ठीक 60 शब्द गिनें
+भाषा नियम (बहुत ज़रूरी):
+✅ पूरा सारांश शुद्ध हिंदी (देवनागरी) में लिखें
+✅ पूर्ण और अर्थपूर्ण वाक्य — हर वाक्य पूरा होना चाहिए
+✅ व्यक्तियों के नाम, स्थानों के नाम, संगठनों के नाम अंग्रेज़ी में रख सकते हैं
+❌ "but", "and", "is", "the", "for", "of", "in", "with", "was", "that" — ये अंग्रेज़ी शब्द बिल्कुल नहीं
+❌ अधूरे वाक्य नहीं
+❌ बुलेट पॉइंट नहीं — सिर्फ पैराग्राफ
 
-केवल JSON में उत्तर दें: {"titleHindi":"...","summaryHindi":"..."}`;
+केवल JSON: {"titleHindi":"...","summaryHindi":"..."}`;
 
     const body = {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 400,
+        maxOutputTokens: 700,
         responseMimeType: 'application/json',
       },
     };
