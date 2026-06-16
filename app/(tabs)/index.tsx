@@ -54,7 +54,7 @@ export default function HomeScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* App Header */}
       <View style={styles.header}>
-        <Text style={styles.appName}>समाचार नाउ</Text>
+        <Text style={styles.appName}>समाचार</Text>
         <Text style={styles.tagline}>⚡ हिंदी में, 60 शब्दों में</Text>
       </View>
 
