@@ -56,26 +56,28 @@ export async function summarizeInHindi(
 
   await acquireSlot();
   try {
-    const cleanDesc = description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
-    const cleanTitle = title.replace(/<[^>]+>/g, '').trim();
+    const cleanDesc = description.trim().slice(0, 1500);
+    const cleanTitle = title.trim();
 
-    const prompt = `You are a professional Hindi news editor for a mobile news app like Inshorts.
+    const prompt = `आप एक हिंदी समाचार संपादक हैं जो एक मोबाइल न्यूज़ ऐप के लिए काम करते हैं।
 
-Given the following English/Hindi news:
-Title: ${cleanTitle}
-Details: ${cleanDesc}
+नीचे दिए समाचार को पढ़ें:
+शीर्षक: ${cleanTitle}
+विवरण: ${cleanDesc}
 
-Provide a JSON response with:
-1. "titleHindi": A punchy Hindi headline (max 12 words, clear and impactful)
-2. "summaryHindi": A Hindi summary in EXACTLY 60 words — informative, simple language, no jargon
+निम्नलिखित JSON में उत्तर दें:
+1. "titleHindi": एक प्रभावशाली हिंदी शीर्षक (अधिकतम 12 शब्द)
+2. "summaryHindi": हिंदी में सारांश — ठीक 60 शब्द
 
-Rules:
-- Write in clean, modern Hindi (avoid archaic words)
-- Be factual and neutral
-- Exactly 60 words for summaryHindi (count carefully)
-- titleHindi should capture the key news angle
+महत्वपूर्ण नियम:
+- सारांश पूरी तरह हिंदी (देवनागरी) में लिखें
+- अंग्रेज़ी शब्द केवल व्यक्तियों के नाम, जगहों के नाम, या संगठनों के नाम के लिए ही उपयोग करें
+- बाकी सभी शब्द हिंदी में — "but", "and", "is", "the", "for" जैसे अंग्रेज़ी शब्द बिल्कुल नहीं
+- सरल, स्पष्ट भाषा — कठिन शब्द नहीं
+- तथ्यों पर आधारित, निष्पक्ष
+- summaryHindi में ठीक 60 शब्द गिनें
 
-Respond ONLY with valid JSON: {"titleHindi":"...","summaryHindi":"..."}`;
+केवल JSON में उत्तर दें: {"titleHindi":"...","summaryHindi":"..."}`;
 
     const body = {
       contents: [{ parts: [{ text: prompt }] }],

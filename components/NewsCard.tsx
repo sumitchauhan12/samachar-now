@@ -9,7 +9,6 @@ import {
   Share,
   ActivityIndicator,
   Image,
-  Pressable,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../constants/colors';
@@ -20,16 +19,21 @@ import { useNewsStore } from '../store/newsStore';
 
 const { width: W, height: H } = Dimensions.get('window');
 
-// Category gradient backgrounds (used when no image)
-const CATEGORY_BG: Record<string, [string, string]> = {
-  all: ['#1A0A00', '#331500'],
-  india: ['#1A0A00', '#331500'],
-  world: ['#000D1A', '#001A33'],
-  sports: ['#001A0D', '#00331A'],
-  entertainment: ['#12001A', '#240033'],
-  tech: ['#001A1A', '#003333'],
-  business: ['#1A1200', '#332400'],
-  health: ['#1A0000', '#330000'],
+const CATEGORY_EMOJI: Record<string, string> = {
+  all: '📰', india: '🇮🇳', world: '🌍', sports: '🏆',
+  entertainment: '🎬', tech: '💻', business: '📈', health: '❤️',
+};
+
+// Rich gradient colours per category (dark → slightly lighter)
+const CATEGORY_BG: Record<string, string> = {
+  all: '#1C0900',
+  india: '#1C0900',
+  world: '#00111C',
+  sports: '#001C0A',
+  entertainment: '#130019',
+  tech: '#001C1C',
+  business: '#1C1400',
+  health: '#1C0000',
 };
 
 interface Props {
@@ -44,8 +48,19 @@ export default function NewsCard({ article, index, total }: Props) {
   const [imgLoading, setImgLoading] = useState(true);
 
   const cat = getCategoryById(article.category);
-  const bg = CATEGORY_BG[article.category] ?? CATEGORY_BG.all;
   const hasImage = !!article.imageUrl && !imgError;
+  const bg = CATEGORY_BG[article.category] ?? CATEGORY_BG.all;
+
+  const displayTitle = article.titleHindi || article.title;
+  const displaySummary = article.summaryHindi || article.description;
+
+  const handleSource = useCallback(() => {
+    if (article.url) Linking.openURL(article.url);
+  }, [article.url]);
+
+  const handleReadMore = useCallback(() => {
+    if (article.url) Linking.openURL(article.url);
+  }, [article.url]);
 
   const handleBookmark = useCallback(async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -55,139 +70,116 @@ export default function NewsCard({ article, index, total }: Props) {
   const handleShare = useCallback(async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Share.share({
-      message: `${article.titleHindi || article.title}\n\n${article.summaryHindi || article.description.slice(0, 200)}\n\n${article.url}\n\nसमाचार नाउ ऐप से`,
-      title: article.titleHindi || article.title,
+      message: `${displayTitle}\n\n${displaySummary.slice(0, 280)}\n\nस्रोत: ${article.source}\n${article.url}`,
+      title: displayTitle,
     });
-  }, [article]);
-
-  const handleReadMore = useCallback(async () => {
-    if (article.url) Linking.openURL(article.url);
-  }, [article.url]);
-
-  const displayTitle = article.titleHindi || article.title;
-  const displaySummary = article.summaryHindi || article.description;
+  }, [article, displayTitle, displaySummary]);
 
   return (
-    <View style={[styles.card, { backgroundColor: bg[0] }]}>
-      {/* ── Image / Gradient Top Section ── */}
-      <View style={styles.imageContainer}>
-        {hasImage ? (
-          <>
-            {imgLoading && (
-              <View style={[styles.imagePlaceholder, { backgroundColor: bg[1] }]}>
-                <ActivityIndicator color={cat.color} size="small" />
-              </View>
-            )}
-            <Image
-              source={{ uri: article.imageUrl! }}
-              style={styles.image}
-              onLoadEnd={() => setImgLoading(false)}
-              onError={() => { setImgError(true); setImgLoading(false); }}
-              resizeMode="cover"
-            />
-            {/* Gradient overlay for text legibility */}
-            <View style={styles.imageOverlay} />
-          </>
-        ) : (
-          <View style={[styles.imagePlaceholder, { backgroundColor: bg[1] }]}>
-            <Text style={[styles.placeholderIcon, { color: cat.color }]}>
-              {getCategoryEmoji(article.category)}
-            </Text>
-            <Text style={[styles.placeholderSource, { color: cat.color }]}>
-              {article.source}
-            </Text>
-          </View>
-        )}
+    <View style={[styles.card, { backgroundColor: bg }]}>
 
-        {/* Top bar: category + counter */}
-        <View style={styles.topBar}>
-          <View style={[styles.categoryChip, { backgroundColor: cat.color }]}>
-            <Text style={styles.categoryText}>{cat.nameHindi}</Text>
-          </View>
-          <View style={styles.counterChip}>
-            <Text style={styles.counterText}>{index + 1} / {total}</Text>
-          </View>
+      {/* ── Top bar: category chip + counter ── */}
+      <View style={styles.topBar}>
+        <View style={[styles.categoryChip, { backgroundColor: cat.color }]}>
+          <Text style={styles.categoryText}>{cat.nameHindi}</Text>
         </View>
-
-        {/* Source + time (bottom of image) */}
-        <View style={styles.imageMeta}>
-          <Text style={styles.sourceText} numberOfLines={1}>{article.source}</Text>
-          <Text style={styles.timeText}>{timeAgoHindi(article.publishedAt)}</Text>
+        <View style={styles.counterChip}>
+          <Text style={styles.counterText}>{index + 1} / {total}</Text>
         </View>
       </View>
 
+      {/* ── Image (only when available) ── */}
+      {hasImage && (
+        <View style={styles.imageContainer}>
+          {imgLoading && (
+            <View style={[styles.imageLoader, { backgroundColor: bg }]}>
+              <ActivityIndicator color={cat.color} />
+            </View>
+          )}
+          <Image
+            source={{ uri: article.imageUrl! }}
+            style={styles.image}
+            resizeMode="cover"
+            onLoadEnd={() => setImgLoading(false)}
+            onError={() => { setImgError(true); setImgLoading(false); }}
+          />
+          <View style={styles.imageOverlay} />
+        </View>
+      )}
+
+      {/* ── No image: decorative emoji block ── */}
+      {!hasImage && (
+        <View style={styles.emojiBlock}>
+          <Text style={styles.emojiIcon}>{CATEGORY_EMOJI[article.category] ?? '📰'}</Text>
+        </View>
+      )}
+
       {/* ── Content ── */}
-      <View style={styles.content}>
+      <View style={[styles.content, !hasImage && styles.contentExpanded]}>
+
+        {/* Source (clickable → opens article) + time */}
+        <TouchableOpacity onPress={handleSource} style={styles.metaRow} activeOpacity={0.7}>
+          <Text style={[styles.sourceLink, { color: cat.color }]} numberOfLines={1}>
+            {article.source}
+          </Text>
+          <Text style={styles.dot}>·</Text>
+          <Text style={styles.timeText}>{timeAgoHindi(article.publishedAt)}</Text>
+          <Text style={[styles.sourceLinkArrow, { color: cat.color }]}>  ↗</Text>
+        </TouchableOpacity>
+
         {/* Headline */}
-        <Text style={styles.headline} numberOfLines={3}>
+        <Text style={styles.headline} numberOfLines={hasImage ? 3 : 4}>
           {displayTitle}
         </Text>
 
-        {/* Divider */}
+        {/* Accent divider */}
         <View style={[styles.divider, { backgroundColor: cat.color }]} />
 
         {/* 60-word Hindi summary */}
         <View style={styles.summaryContainer}>
           {article.summaryLoading ? (
-            <View style={styles.summaryLoadingRow}>
-              <ActivityIndicator color={cat.color} size="small" style={{ marginRight: 8 }} />
-              <Text style={styles.summaryLoading}>सारांश तैयार हो रहा है...</Text>
+            <View style={styles.loadingRow}>
+              <ActivityIndicator color={cat.color} size="small" />
+              <Text style={styles.loadingText}>  सारांश तैयार हो रहा है...</Text>
             </View>
           ) : (
-            <Text style={styles.summary}>{displaySummary}</Text>
+            <Text style={[styles.summary, !hasImage && styles.summaryLarger]}>
+              {displaySummary}
+            </Text>
           )}
         </View>
       </View>
 
-      {/* ── Action Bar ── */}
+      {/* ── Action bar ── */}
       <View style={styles.actionBar}>
-        {/* Read more */}
-        <Pressable onPress={handleReadMore} style={styles.readMoreBtn}>
-          <Text style={[styles.readMoreText, { color: cat.color }]}>पूरी खबर पढ़ें</Text>
-          <Text style={[styles.readMoreArrow, { color: cat.color }]}>›</Text>
-        </Pressable>
+        <TouchableOpacity onPress={handleReadMore} style={styles.readMoreBtn} activeOpacity={0.75}>
+          <Text style={[styles.readMoreText, { color: cat.color }]}>पूरी खबर पढ़ें  ›</Text>
+        </TouchableOpacity>
 
         <View style={styles.actions}>
           {/* Bookmark */}
           <TouchableOpacity onPress={handleBookmark} style={styles.iconBtn} activeOpacity={0.7}>
-            <Text style={[styles.actionIcon, article.isBookmarked && { color: cat.color }]}>
+            <Text style={styles.iconLabel}>
               {article.isBookmarked ? '🔖' : '🔖'}
             </Text>
-            <View
-              style={[
-                styles.iconDot,
-                { backgroundColor: article.isBookmarked ? cat.color : 'transparent' },
-              ]}
-            />
+            {article.isBookmarked && (
+              <View style={[styles.activeDot, { backgroundColor: cat.color }]} />
+            )}
           </TouchableOpacity>
 
           {/* Share */}
           <TouchableOpacity onPress={handleShare} style={styles.iconBtn} activeOpacity={0.7}>
-            <Text style={styles.actionIcon}>↗</Text>
+            <Text style={styles.iconLabel}>↗</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Swipe hint (bottom) */}
-      <View style={styles.swipeHint}>
+      {/* Swipe handle */}
+      <View style={styles.swipeHandle}>
         <View style={styles.swipeBar} />
       </View>
     </View>
   );
-}
-
-function getCategoryEmoji(catId: string): string {
-  const map: Record<string, string> = {
-    all: '📰',
-    india: '🇮🇳',
-    world: '🌍',
-    sports: '🏆',
-    entertainment: '🎬',
-    tech: '💻',
-    business: '📈',
-    health: '❤️',
-  };
-  return map[catId] ?? '📰';
 }
 
 const styles = StyleSheet.create({
@@ -197,46 +189,14 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
 
-  // Image area (~42% of screen)
-  imageContainer: {
-    width: W,
-    height: H * 0.42,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  image: {
-    ...StyleSheet.absoluteFill,
-  },
-  imageOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-  },
-  imagePlaceholder: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  placeholderIcon: {
-    fontSize: 52,
-  },
-  placeholderSource: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    opacity: 0.8,
-  },
-
+  // Top bar
   topBar: {
-    position: 'absolute',
-    top: 14,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
   },
   categoryChip: {
     paddingHorizontal: 12,
@@ -253,53 +213,97 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   counterText: {
-    color: 'rgba(255,255,255,0.8)',
+    color: Colors.textMuted,
     fontSize: 11,
     fontWeight: '600',
-  },
-  imageMeta: {
-    position: 'absolute',
-    bottom: 10,
-    left: 14,
-    right: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sourceText: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 12,
-    fontWeight: '600',
-    maxWidth: W * 0.6,
-  },
-  timeText: {
-    color: 'rgba(255,255,255,0.65)',
-    fontSize: 11,
   },
 
-  // Content area
+  // Image (only rendered when hasImage=true)
+  imageContainer: {
+    width: W,
+    height: H * 0.36,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  image: {
+    ...StyleSheet.absoluteFill,
+  },
+  imageOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  imageLoader: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // No-image emoji block
+  emojiBlock: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  emojiIcon: {
+    fontSize: 48,
+    opacity: 0.6,
+  },
+
+  // Content
   content: {
     flex: 1,
     paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 8,
+    paddingTop: 14,
+    paddingBottom: 6,
   },
+  contentExpanded: {
+    paddingTop: 4,
+  },
+
+  // Source row (clickable)
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    flexShrink: 1,
+  },
+  sourceLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    maxWidth: W * 0.5,
+  },
+  sourceLinkArrow: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  dot: {
+    color: Colors.textMuted,
+    marginHorizontal: 6,
+    fontSize: 12,
+  },
+  timeText: {
+    color: Colors.textMuted,
+    fontSize: 12,
+  },
+
+  // Headline
   headline: {
     color: Colors.text,
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '800',
-    lineHeight: 28,
+    lineHeight: 30,
     letterSpacing: -0.3,
   },
+
   divider: {
     height: 2,
-    width: 40,
+    width: 36,
     borderRadius: 2,
     marginVertical: 12,
   },
+
   summaryContainer: {
     flex: 1,
   },
@@ -307,14 +311,17 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 15,
     lineHeight: 24,
-    fontWeight: '400',
   },
-  summaryLoadingRow: {
+  summaryLarger: {
+    fontSize: 16,
+    lineHeight: 26,
+  },
+  loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
   },
-  summaryLoading: {
+  loadingText: {
     color: Colors.textMuted,
     fontSize: 13,
     fontStyle: 'italic',
@@ -329,26 +336,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Colors.border,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
   readMoreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    paddingVertical: 8,
   },
   readMoreText: {
     fontSize: 13,
     fontWeight: '700',
   },
-  readMoreArrow: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginTop: -1,
-  },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
   },
   iconBtn: {
     width: 44,
@@ -357,23 +356,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  actionIcon: {
-    fontSize: 20,
+  iconLabel: {
+    fontSize: 19,
     color: Colors.textSecondary,
   },
-  iconDot: {
+  activeDot: {
     position: 'absolute',
-    bottom: 6,
+    bottom: 7,
     width: 4,
     height: 4,
     borderRadius: 2,
   },
 
-  swipeHint: {
-    height: 20,
+  // Swipe handle
+  swipeHandle: {
+    height: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(0,0,0,0.3)',
   },
   swipeBar: {
     width: 36,
