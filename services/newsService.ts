@@ -122,40 +122,46 @@ export function timeAgoHindi(dateStr: string): string {
   return `${Math.floor(diff / 86400)} दिन पहले`;
 }
 
-// ---------- og:image fetcher ----------
+// ---------- Article content + og:image fetcher ----------
 
-export async function fetchOgImage(articleUrl: string): Promise<string | undefined> {
-  if (!articleUrl) return undefined;
+export interface ArticleContent {
+  bodyText: string;   // first ~2500 chars of article body
+}
 
-  const cacheKey = IMAGE_CACHE_KEY_PREFIX + articleUrl.slice(0, 200);
+const ARTICLE_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+
+export async function fetchArticleContent(articleUrl: string): Promise<ArticleContent | null> {
+  if (!articleUrl) return null;
+
+  const cacheKey = IMAGE_CACHE_KEY_PREFIX + 'body_' + articleUrl.slice(0, 180);
   try {
     const cached = await AsyncStorage.getItem(cacheKey);
     if (cached) {
-      const { url, ts } = JSON.parse(cached);
-      if (Date.now() - ts < IMAGE_CACHE_TTL) return url ?? undefined;
+      const { data, ts } = JSON.parse(cached);
+      if (Date.now() - ts < ARTICLE_CACHE_TTL) return data ?? null;
     }
   } catch {}
 
   try {
     const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 5000);
+    const tid = setTimeout(() => ctrl.abort(), 7000);
     const res = await fetch(articleUrl, {
       signal: ctrl.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) SamacharNow/1.0',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Mobile) SamacharNow/1.0',
         Accept: 'text/html',
       },
       redirect: 'follow',
     });
     clearTimeout(tid);
+    if (!res.ok) return null;
 
-    if (!res.ok) return undefined;
-    // Only read first 8KB to find og:image quickly
+    // Read up to 50KB — enough for article body
     const reader = res.body?.getReader();
     let html = '';
     if (reader) {
       let done = false;
-      while (!done && html.length < 8192) {
+      while (!done && html.length < 51200) {
         const { value, done: d } = await reader.read();
         if (d) { done = true; break; }
         html += new TextDecoder().decode(value);
@@ -163,17 +169,43 @@ export async function fetchOgImage(articleUrl: string): Promise<string | undefin
       reader.cancel().catch(() => {});
     }
 
-    const ogMatch =
-      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
-      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ??
-      html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+    // Extract article body text from <article>, <main>, or <p> tags
+    const bodyText = extractArticleBody(html);
+    const data: ArticleContent = { bodyText };
 
-    const url = ogMatch ? ogMatch[1] : null;
-    await AsyncStorage.setItem(cacheKey, JSON.stringify({ url, ts: Date.now() }));
-    return url ?? undefined;
+    await AsyncStorage.setItem(cacheKey, JSON.stringify({ data, ts: Date.now() }));
+    return data;
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+function extractArticleBody(html: string): string {
+  // Remove script/style/nav/header/footer/aside noise
+  const cleaned = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+    .replace(/<header[\s\S]*?<\/header>/gi, '')
+    .replace(/<footer[\s\S]*?<\/footer>/gi, '')
+    .replace(/<aside[\s\S]*?<\/aside>/gi, '');
+
+  // Try <article> first, then <main>, then all <p> tags
+  const articleMatch = cleaned.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
+  const mainMatch    = cleaned.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+  const source = articleMatch?.[1] ?? mainMatch?.[1] ?? cleaned;
+
+  // Extract all <p> text
+  const paragraphs: string[] = [];
+  const pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = pRe.exec(source)) !== null) {
+    const text = htmlToPlainText(m[1]).trim();
+    if (text.length > 40) paragraphs.push(text); // skip tiny captions
+  }
+
+  const body = paragraphs.join(' ').slice(0, 2500);
+  return body;
 }
 
 // ---------- Main fetch function ----------

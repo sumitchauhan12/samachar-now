@@ -8,7 +8,6 @@ import {
   Linking,
   Share,
   ActivityIndicator,
-  ScrollView,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../constants/colors';
@@ -74,13 +73,8 @@ export default function NewsCard({ article, index, total }: Props) {
         <Text style={styles.counter}>{index + 1} / {total}</Text>
       </View>
 
-      {/* ── Scrollable content ── */}
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-      >
+      {/* ── Content ── */}
+      <View style={styles.scroll}>
         {/* Source row — clickable */}
         <TouchableOpacity onPress={handleSource} style={styles.metaRow} activeOpacity={0.7}>
           <Text style={[styles.sourceText, { color: cat.color }]} numberOfLines={1}>
@@ -106,7 +100,7 @@ export default function NewsCard({ article, index, total }: Props) {
         ) : (
           <Text style={styles.summary}>{displaySummary}</Text>
         )}
-      </ScrollView>
+      </View>
 
       {/* ── Action bar ── */}
       <View style={[styles.actionBar, { borderTopColor: cat.color + '33' }]}>

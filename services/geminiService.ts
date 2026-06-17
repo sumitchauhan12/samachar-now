@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const GEMINI_CACHE_KEY = 'gemini_v4_'; // bumped: 60→150 words + stricter Hindi
+const GEMINI_CACHE_KEY = 'gemini_v5_'; // bumped: full article body + 80 words + flash model
 // Set your Gemini API key in .env as EXPO_PUBLIC_GEMINI_API_KEY
 const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '';
-const MODEL = 'gemini-2.0-flash-lite';
+const MODEL = 'gemini-2.0-flash'; // upgraded from flash-lite for better Hindi
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
 
 interface SummaryResult {
@@ -59,31 +59,30 @@ export async function summarizeInHindi(
     const cleanDesc = description.trim().slice(0, 1500);
     const cleanTitle = title.trim();
 
-    const prompt = `आप एक वरिष्ठ हिंदी समाचार लेखक हैं। नीचे दिए अंग्रेज़ी/हिंदी समाचार को पढ़कर JSON में उत्तर दें।
+    const prompt = `You are a professional Hindi news journalist. Read the article below and respond in JSON.
 
-समाचार:
-शीर्षक: ${cleanTitle}
-विवरण: ${cleanDesc}
+Article:
+Title: ${cleanTitle}
+Content: ${cleanDesc}
 
-JSON फ़ील्ड:
-1. "titleHindi": सटीक हिंदी शीर्षक (10-14 शब्द, पूर्ण वाक्य)
-2. "summaryHindi": हिंदी में विस्तृत सारांश — लगभग 150 शब्द, 4-5 पूर्ण वाक्यों में
+Return JSON with exactly these two fields:
+1. "titleHindi": A clear, engaging Hindi headline in Devanagari script (10–14 words)
+2. "summaryHindi": A Hindi summary in Devanagari script — exactly 3 complete sentences, around 70–80 words total
 
-भाषा नियम (बहुत ज़रूरी):
-✅ पूरा सारांश शुद्ध हिंदी (देवनागरी) में लिखें
-✅ पूर्ण और अर्थपूर्ण वाक्य — हर वाक्य पूरा होना चाहिए
-✅ व्यक्तियों के नाम, स्थानों के नाम, संगठनों के नाम अंग्रेज़ी में रख सकते हैं
-❌ "but", "and", "is", "the", "for", "of", "in", "with", "was", "that" — ये अंग्रेज़ी शब्द बिल्कुल नहीं
-❌ अधूरे वाक्य नहीं
-❌ बुलेट पॉइंट नहीं — सिर्फ पैराग्राफ
+STRICT RULES for summaryHindi:
+- Write ONLY in Hindi (Devanagari). No English words except proper nouns (people names, place names, org names)
+- Every sentence must be complete and meaningful
+- No bullet points — flowing paragraph only
+- Do NOT use: "but", "and", "is", "the", "for", "of", "in", "with", "was", "has", "that", "which", "also"
+- Use simple, conversational Hindi that anyone can understand
 
-केवल JSON: {"titleHindi":"...","summaryHindi":"..."}`;
+Respond ONLY with valid JSON: {"titleHindi":"...","summaryHindi":"..."}`;
 
     const body = {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 700,
+        maxOutputTokens: 500,
         responseMimeType: 'application/json',
       },
     };

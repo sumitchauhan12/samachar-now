@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NewsArticle } from '../types/news';
 import { CATEGORIES, getCategoryById } from '../constants/categories';
-import { fetchGoogleNews, fetchOgImage } from '../services/newsService';
+import { fetchGoogleNews, fetchArticleContent } from '../services/newsService';
 import { summarizeInHindi } from '../services/geminiService';
 
 const BOOKMARKS_KEY = 'samachar_bookmarks_v2';
@@ -70,26 +70,25 @@ export const useNewsStore = create<NewsState>((set, get) => ({
 
       set({ articles, loading: false, error: null });
 
-      // Background: enrich articles with images + Gemini summaries
+      // Background: fetch article body + Gemini summaries
       articles.forEach((article, idx) => {
-        // Stagger requests to avoid hammering APIs
-        const delay = idx * 300;
-
-        // Fetch og:image if not in RSS
-        if (!article.imageUrl) {
-          setTimeout(async () => {
-            const url = await fetchOgImage(article.url);
-            if (url) get().updateArticle(article.id, { imageUrl: url });
-          }, delay);
-        }
+        // Stagger requests to avoid hammering
+        const delay = idx * 400;
 
         // Gemini summarization (first 15 articles)
+        // Fetch article body first for richer context, then summarise
         if (idx < 15) {
           setTimeout(async () => {
             try {
+              // Try to get full article body for better summary quality
+              const content = await fetchArticleContent(article.url);
+              const richDescription = content?.bodyText && content.bodyText.length > 100
+                ? content.bodyText
+                : article.description;
+
               const { titleHindi, summaryHindi } = await summarizeInHindi(
                 article.title,
-                article.description,
+                richDescription,
                 article.id
               );
               get().updateArticle(article.id, { titleHindi, summaryHindi, summaryLoading: false });
