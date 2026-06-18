@@ -7,19 +7,68 @@ export interface RawArticle {
   category: string;
 }
 
+// Display names for feed hostnames
+const SOURCE_NAMES: Record<string, string> = {
+  'thehindu.com':      'The Hindu',
+  'indianexpress.com': 'Indian Express',
+  'theprint.in':       'The Print',
+  'scroll.in':         'Scroll',
+  'ndtv.com':          'NDTV',
+  'ndtv.in':           'NDTV Hindi',
+  'sports.ndtv.com':   'NDTV Sports',
+  'amarujala.com':     'Amar Ujala',
+  'bloomberg.com':     'Bloomberg',
+};
+
+// Quality outlets with real article excerpts in their RSS descriptions.
+// Each feed is tried independently; failures are silently skipped.
 const FEEDS: Record<string, string[]> = {
-  all:           ['https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi'],
-  india:         ['https://news.google.com/rss/headlines/section/topic/NATION?hl=hi&gl=IN&ceid=IN:hi',
-                  'https://ndtv.in/rss/latest',
-                  'https://www.amarujala.com/rss/breaking-news.xml'],
-  world:         ['https://news.google.com/rss/headlines/section/topic/WORLD?hl=hi&gl=IN&ceid=IN:hi'],
-  sports:        ['https://news.google.com/rss/headlines/section/topic/SPORTS?hl=hi&gl=IN&ceid=IN:hi'],
-  entertainment: ['https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=hi&gl=IN&ceid=IN:hi'],
-  tech:          ['https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=hi&gl=IN&ceid=IN:hi'],
-  business:      ['https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=hi&gl=IN&ceid=IN:hi'],
-  health:        ['https://news.google.com/rss/headlines/section/topic/HEALTH?hl=hi&gl=IN&ceid=IN:hi'],
-  uttarakhand:   ['https://news.google.com/rss/headlines/section/geo/Uttarakhand?hl=hi&gl=IN&ceid=IN:hi',
-                  'https://www.amarujala.com/rss/uttarakhand.xml'],
+  all: [
+    'https://www.thehindu.com/news/?service=rss',
+    'https://indianexpress.com/feed/',
+    'https://theprint.in/feed/',
+    'https://scroll.in/feed',
+  ],
+  india: [
+    'https://www.thehindu.com/news/national/?service=rss',
+    'https://indianexpress.com/section/india/feed/',
+    'https://theprint.in/category/india/feed/',
+    'https://scroll.in/feed',
+  ],
+  world: [
+    'https://www.thehindu.com/news/international/?service=rss',
+    'https://indianexpress.com/section/world/feed/',
+    'https://theprint.in/category/world/feed/',
+  ],
+  sports: [
+    'https://www.thehindu.com/sport/?service=rss',
+    'https://indianexpress.com/section/sports/feed/',
+    'https://sports.ndtv.com/rss/all',
+  ],
+  entertainment: [
+    'https://www.thehindu.com/entertainment/?service=rss',
+    'https://indianexpress.com/section/entertainment/feed/',
+    'https://scroll.in/art-culture/feed',
+  ],
+  tech: [
+    'https://www.thehindu.com/sci-tech/?service=rss',
+    'https://indianexpress.com/section/technology/feed/',
+    'https://theprint.in/science/feed/',
+  ],
+  business: [
+    'https://www.thehindu.com/business/?service=rss',
+    'https://indianexpress.com/section/business/feed/',
+    'https://theprint.in/economy/feed/',
+  ],
+  health: [
+    'https://www.thehindu.com/sci-tech/health/?service=rss',
+    'https://indianexpress.com/section/lifestyle/health/feed/',
+  ],
+  uttarakhand: [
+    // Best regional sources for Uttarakhand
+    'https://www.amarujala.com/rss/uttarakhand.xml',
+    'https://news.google.com/rss/headlines/section/geo/Uttarakhand?hl=hi&gl=IN&ceid=IN:hi',
+  ],
 };
 
 // Decode HTML entities then strip all tags → plain text
@@ -38,16 +87,20 @@ function htmlToPlain(raw: string): string {
     .trim();
 }
 
-// Strip trailing " - Source Name" appended by Google News
+// Strip trailing " - Source Name" appended by Google News and some aggregators
 function cleanTitle(title: string): string {
   return title.replace(/\s*[-–—]\s*[^-–—]{2,50}$/, '').trim();
 }
 
-// True if the description looks like a Google News HTML list (useless for summarization)
-function isGoogleNewsHtmlDesc(text: string): boolean {
-  // After decoding, Google News descriptions look like just the article title repeated
-  // or very short (<80 chars) because there's no real body text
+// Descriptions that are just a URL or too short carry no real content
+function isUselessDesc(text: string): boolean {
   return text.length < 80 || /^https?:\/\//.test(text);
+}
+
+function resolveSource(block: string, feedHost: string): string {
+  const fromTag = block.match(/<source[^>]*>([^<]+)<\/source>/)?.[1]?.trim();
+  const raw = fromTag || feedHost;
+  return SOURCE_NAMES[raw] ?? SOURCE_NAMES[feedHost] ?? raw;
 }
 
 function parseItems(xml: string, category: string, feedUrl: string): RawArticle[] {
@@ -56,17 +109,16 @@ function parseItems(xml: string, category: string, feedUrl: string): RawArticle[
   const blocks = xml.match(/<item>([\s\S]*?)<\/item>/g) ?? [];
 
   for (const block of blocks) {
-    const rawTitle = block.match(/<title><!\[CDATA\[([^\]]+)\]\]><\/title>|<title>([^<]+)<\/title>/)?.[1]
-      ?? block.match(/<title>([^<]+)<\/title>/)?.[1]
-      ?? '';
-    const link = block.match(/<link>([^<]+)<\/link>|<guid[^>]*>([^<]+)<\/guid>/)?.[1]
-      ?? block.match(/<guid[^>]*>([^<]+)<\/guid>/)?.[1]
-      ?? '';
-    const rawDesc = block.match(/<description><!\[CDATA\[([^\]]+)\]\]><\/description>|<description>([^<]+)<\/description>/)?.[1]
-      ?? block.match(/<description>([^<]+)<\/description>/)?.[1]
-      ?? '';
+    const rawTitle =
+      block.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/)?.[1] ??
+      block.match(/<title>([^<]+)<\/title>/)?.[1] ?? '';
+    const link =
+      block.match(/<link>([^<]+)<\/link>/)?.[1] ??
+      block.match(/<guid[^>]*>([^<]+)<\/guid>/)?.[1] ?? '';
+    const rawDesc =
+      block.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/)?.[1] ??
+      block.match(/<description>([^<]+)<\/description>/)?.[1] ?? '';
     const pubDate = block.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1] ?? null;
-    const source = block.match(/<source[^>]*>([^<]+)<\/source>/)?.[1]?.trim() || feedHost;
 
     const title = cleanTitle(htmlToPlain(rawTitle));
     const desc  = htmlToPlain(rawDesc);
@@ -75,15 +127,15 @@ function parseItems(xml: string, category: string, feedUrl: string): RawArticle[
     if (title.length < 15 || !url.startsWith('http')) continue;
     if (/sponsored|advertisement|प्रायोजित/i.test(title)) continue;
 
-    // If description is useless (Google News HTML list), fall back to title so
-    // Groq still gets something meaningful to summarize
-    const usableDesc = isGoogleNewsHtmlDesc(desc) ? title : desc.slice(0, 2000);
+    // When description is useless (URL-only or too short), fall back to
+    // title so Groq still receives meaningful text for summarisation
+    const usableDesc = isUselessDesc(desc) ? title : desc.slice(0, 2000);
 
     items.push({
       url,
       title,
       description: usableDesc,
-      source,
+      source: resolveSource(block, feedHost),
       publishedAt: pubDate ? new Date(pubDate).toISOString() : null,
       category,
     });
@@ -101,14 +153,15 @@ export async function fetchAllCategories(): Promise<RawArticle[]> {
     for (const feedUrl of urls) {
       try {
         const res = await fetch(feedUrl, {
-          headers: { 'User-Agent': 'SamacharGram/1.0' },
+          headers: { 'User-Agent': 'SamacharGram/1.0 (+https://samacharapp.in)' },
           signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) continue;
         const xml = await res.text();
-        const items = parseItems(xml, category, feedUrl);
-        categoryArticles.push(...items);
-      } catch {}
+        categoryArticles.push(...parseItems(xml, category, feedUrl));
+      } catch {
+        // Feed unavailable — skip silently
+      }
     }
 
     const seenTitles = new Set<string>();
