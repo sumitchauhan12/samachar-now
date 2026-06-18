@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import sql from '@/lib/db';
+import { getDb } from '@/lib/db';
 
 export const runtime = 'nodejs';
-export const revalidate = 0;
+export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get('category') || 'all';
   const limit = Math.min(Number(req.nextUrl.searchParams.get('limit') || '25'), 50);
 
   try {
-    const rows = await sql`
+    const db = getDb();
+    const rows = await db`
       SELECT
         id, url, category, title, title_hindi, summary_hindi,
         source, published_at, created_at
