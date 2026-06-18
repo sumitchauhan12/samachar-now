@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   View,
   FlatList,
@@ -7,8 +7,8 @@ import {
   Text,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
   Platform,
+  ViewToken,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNewsStore } from '../../store/newsStore';
@@ -22,14 +22,15 @@ const { height: H } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { articles, loading, error, refreshing, refreshNews } = useNewsStore();
+  const { articles, loading, error, refreshing, refreshNews, markSeen } = useNewsStore();
   const listRef = useRef<FlatList>(null);
 
-  // Card height = full screen minus safe areas + tabs
   const TAB_HEIGHT = 60;
   const APP_HEADER_HEIGHT = 54;
   const CATEGORY_BAR_HEIGHT = 58;
   const cardHeight = H - insets.top - TAB_HEIGHT - APP_HEADER_HEIGHT - CATEGORY_BAR_HEIGHT;
+
+  const newCount = articles.filter((a) => a.isNew).length;
 
   const renderItem = useCallback(
     ({ item, index }: { item: NewsArticle; index: number }) => (
@@ -43,7 +44,7 @@ export default function HomeScreen() {
   const keyExtractor = useCallback((item: NewsArticle) => item.id, []);
 
   const getItemLayout = useCallback(
-    (_: any, index: number) => ({
+    (_: unknown, index: number) => ({
       length: cardHeight,
       offset: cardHeight * index,
       index,
@@ -51,11 +52,28 @@ export default function HomeScreen() {
     [cardHeight]
   );
 
+  // Mark an article as seen the moment it fills the screen
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 80 });
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      viewableItems.forEach(({ item }) => {
+        if ((item as NewsArticle)?.id) markSeen((item as NewsArticle).id);
+      });
+    }
+  );
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* App Header */}
       <View style={styles.header}>
-        <Text style={styles.appName}>समाचारग्राम</Text>
+        <View style={styles.headerLeft}>
+          <Text style={styles.appName}>समाचारग्राम</Text>
+          {newCount > 0 && (
+            <View style={styles.newCountBadge}>
+              <Text style={styles.newCountText}>{newCount} नए</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Category filter bar */}
@@ -70,7 +88,7 @@ export default function HomeScreen() {
           scrollEnabled={false}
         />
       ) : error && articles.length === 0 ? (
-        <ErrorView error={error} onRetry={() => refreshNews()} />
+        <ErrorView error={error} onRetry={refreshNews} />
       ) : (
         <FlatList
           ref={listRef}
@@ -87,6 +105,8 @@ export default function HomeScreen() {
           windowSize={5}
           initialNumToRender={3}
           maxToRenderPerBatch={3}
+          viewabilityConfig={viewabilityConfig.current}
+          onViewableItemsChanged={onViewableItemsChanged.current}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -134,11 +154,27 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     backgroundColor: Colors.background,
   },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   appName: {
     fontSize: 20,
     fontWeight: '900',
     color: Colors.accent,
     letterSpacing: -0.5,
+  },
+  newCountBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 20,
+    backgroundColor: '#D97706',
+  },
+  newCountText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '800',
   },
 
   empty: {

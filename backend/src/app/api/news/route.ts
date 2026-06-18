@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get('category') || 'all';
-  const limit = Math.min(Number(req.nextUrl.searchParams.get('limit') || '25'), 50);
+  const limit = Math.min(Number(req.nextUrl.searchParams.get('limit') || '50'), 100);
 
   try {
     await initSchema();

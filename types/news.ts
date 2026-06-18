@@ -9,8 +9,10 @@ export interface NewsArticle {
   source: string;
   category: string;
   publishedAt: string;
+  createdAt?: string;   // when the backend ingested this article
   isBookmarked: boolean;
   summaryLoading: boolean;
+  isNew?: boolean;      // true if created after user's last visit
 }
 
 export interface Category {

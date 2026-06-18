@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
           SELECT id, ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) AS rn
           FROM articles
         ) ranked
-        WHERE rn > 30
+        WHERE rn > 100
       )
     `;
 

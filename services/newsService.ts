@@ -298,12 +298,13 @@ interface BackendRow {
   summary_hindi: string | null;
   source: string;
   published_at: string | null;
+  created_at: string | null;
 }
 
-export async function fetchFromBackend(categoryId: string): Promise<NewsArticle[]> {
+export async function fetchFromBackend(categoryId: string, limit = 50): Promise<NewsArticle[]> {
   if (!BACKEND_URL) throw new Error('No BACKEND_URL');
 
-  const res = await fetch(`${BACKEND_URL}/api/news?category=${categoryId}&limit=25`, {
+  const res = await fetch(`${BACKEND_URL}/api/news?category=${categoryId}&limit=${limit}`, {
     headers: { Accept: 'application/json' },
   });
   if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
@@ -320,8 +321,10 @@ export async function fetchFromBackend(categoryId: string): Promise<NewsArticle[
     source: row.source,
     category: row.category,
     publishedAt: row.published_at ?? '',
+    createdAt: row.created_at ?? undefined,
     isBookmarked: false,
     summaryLoading: false,
+    isNew: false, // store sets this after comparing with lastVisitAt
   }));
 }
 

@@ -55,6 +55,7 @@ export default function NewsCard({ article, index, total }: Props) {
   const { toggleBookmark, fontScale, setFontScale } = useNewsStore();
   const cat = getCategoryById(article.category);
   const fs = FONT_SIZES[fontScale];
+  const isNew = article.isNew ?? false;
 
   const displayTitle   = article.titleHindi   || article.title;
   const displaySummary = article.summaryHindi  || article.description;
@@ -107,6 +108,11 @@ export default function NewsCard({ article, index, total }: Props) {
           <View style={[styles.categoryChip, { backgroundColor: cat.color + '22', borderColor: cat.color + '55' }]}>
             <Text style={[styles.categoryText, { color: cat.color }]}>{cat.nameHindi}</Text>
           </View>
+          {isNew && (
+            <View style={styles.newBadge}>
+              <Text style={styles.newBadgeText}>नया</Text>
+            </View>
+          )}
         </View>
 
         {/* Font size controls + counter */}
@@ -271,6 +277,19 @@ const styles = StyleSheet.create({
   },
   fontBtnTextDisabled: {
     color: Colors.textMuted,
+  },
+
+  newBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 20,
+    backgroundColor: '#D97706',
+  },
+  newBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
 
   // Body
