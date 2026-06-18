@@ -27,8 +27,9 @@ export default function HomeScreen() {
 
   // Card height = full screen minus safe areas + tabs
   const TAB_HEIGHT = 60;
-  const HEADER_HEIGHT = 58; // CategoryBar
-  const cardHeight = H - insets.top - TAB_HEIGHT - HEADER_HEIGHT;
+  const APP_HEADER_HEIGHT = 54;
+  const CATEGORY_BAR_HEIGHT = 58;
+  const cardHeight = H - insets.top - TAB_HEIGHT - APP_HEADER_HEIGHT - CATEGORY_BAR_HEIGHT;
 
   const renderItem = useCallback(
     ({ item, index }: { item: NewsArticle; index: number }) => (
@@ -54,8 +55,7 @@ export default function HomeScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* App Header */}
       <View style={styles.header}>
-        <Text style={styles.appName}>समाचार</Text>
-        <Text style={styles.tagline}>⚡ हिंदी में, 60 शब्दों में</Text>
+        <Text style={styles.appName}>समाचारग्राम</Text>
       </View>
 
       {/* Category filter bar */}
@@ -139,11 +139,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: Colors.accent,
     letterSpacing: -0.5,
-  },
-  tagline: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    fontWeight: '500',
   },
 
   empty: {

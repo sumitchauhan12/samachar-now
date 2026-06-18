@@ -2,11 +2,14 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NewsArticle } from '../types/news';
 import { CATEGORIES, getCategoryById } from '../constants/categories';
-import { fetchGoogleNews, fetchArticleContent } from '../services/newsService';
+import { fetchGoogleNews, fetchFromBackend, fetchArticleContent } from '../services/newsService';
 import { summarizeInHindi } from '../services/geminiService';
 
 const BOOKMARKS_KEY = 'samachar_bookmarks_v2';
 const BOOKMARKED_ARTICLES_KEY = 'samachar_bookmarked_articles_v2';
+const FONT_SCALE_KEY = 'samachar_font_scale';
+
+type FontScale = 'normal' | 'large' | 'xlarge';
 
 interface NewsState {
   articles: NewsArticle[];
@@ -16,6 +19,7 @@ interface NewsState {
   error: string | null;
   activeCategory: string;
   bookmarkIds: Set<string>;
+  fontScale: FontScale;
 
   // Actions
   loadNews: (categoryId?: string, forceRefresh?: boolean) => Promise<void>;
@@ -24,6 +28,7 @@ interface NewsState {
   toggleBookmark: (article: NewsArticle) => Promise<void>;
   loadBookmarks: () => Promise<void>;
   updateArticle: (id: string, patch: Partial<NewsArticle>) => void;
+  setFontScale: (scale: FontScale) => void;
 }
 
 export const useNewsStore = create<NewsState>((set, get) => ({
@@ -34,6 +39,12 @@ export const useNewsStore = create<NewsState>((set, get) => ({
   error: null,
   activeCategory: 'all',
   bookmarkIds: new Set(),
+  fontScale: 'normal',
+
+  setFontScale: (scale) => {
+    set({ fontScale: scale });
+    AsyncStorage.setItem(FONT_SCALE_KEY, scale).catch(() => {});
+  },
 
   updateArticle: (id, patch) =>
     set((state) => ({
@@ -52,17 +63,29 @@ export const useNewsStore = create<NewsState>((set, get) => ({
 
     set({ loading: true, error: null });
 
-    // Clear cache key if force refreshing
     if (forceRefresh) {
       try {
         await AsyncStorage.removeItem(`news_cache_v2_${catId}`);
       } catch {}
     }
 
-    try {
-      const bookmarkIds = get().bookmarkIds;
-      const rawArticles = await fetchGoogleNews(cat.id, cat.rssUrl);
+    const bookmarkIds = get().bookmarkIds;
 
+    // Try backend first (pre-summarized, no Groq needed)
+    try {
+      const rawArticles = await fetchFromBackend(catId);
+      const articles = rawArticles.map((a) => ({
+        ...a,
+        isBookmarked: bookmarkIds.has(a.id),
+      }));
+      set({ articles, loading: false, error: null });
+      return;
+    } catch {
+      // Backend unavailable — fall through to RSS + on-device summarization
+    }
+
+    try {
+      const rawArticles = await fetchGoogleNews(cat.id, cat.rssUrl);
       const articles = rawArticles.map((a) => ({
         ...a,
         isBookmarked: bookmarkIds.has(a.id),
@@ -70,35 +93,26 @@ export const useNewsStore = create<NewsState>((set, get) => ({
 
       set({ articles, loading: false, error: null });
 
-      // Background: fetch article body + Gemini summaries
+      // Background: fetch article body + Groq summaries
       articles.forEach((article, idx) => {
-        // Stagger requests to avoid hammering
-        const delay = idx * 400;
-
-        // Gemini summarization (first 15 articles)
-        // Fetch article body first for richer context, then summarise
-        if (idx < 15) {
-          setTimeout(async () => {
-            try {
-              // Try to get full article body for better summary quality
-              const content = await fetchArticleContent(article.url);
-              const richDescription = content?.bodyText && content.bodyText.length > 100
+        setTimeout(async () => {
+          try {
+            const content = await fetchArticleContent(article.url);
+            const richDescription =
+              content?.bodyText && content.bodyText.length > 100
                 ? content.bodyText
                 : article.description;
 
-              const { titleHindi, summaryHindi } = await summarizeInHindi(
-                article.title,
-                richDescription,
-                article.id
-              );
-              get().updateArticle(article.id, { titleHindi, summaryHindi, summaryLoading: false });
-            } catch {
-              get().updateArticle(article.id, { summaryLoading: false });
-            }
-          }, delay + 200);
-        } else {
-          get().updateArticle(article.id, { summaryLoading: false });
-        }
+            const { titleHindi, summaryHindi } = await summarizeInHindi(
+              article.title,
+              richDescription,
+              article.url
+            );
+            get().updateArticle(article.id, { titleHindi, summaryHindi, summaryLoading: false });
+          } catch {
+            get().updateArticle(article.id, { summaryLoading: false });
+          }
+        }, idx * 200 + 200);
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
@@ -114,13 +128,18 @@ export const useNewsStore = create<NewsState>((set, get) => ({
 
   loadBookmarks: async () => {
     try {
-      const [idsRaw, articlesRaw] = await Promise.all([
+      const [idsRaw, articlesRaw, fontScaleRaw] = await Promise.all([
         AsyncStorage.getItem(BOOKMARKS_KEY),
         AsyncStorage.getItem(BOOKMARKED_ARTICLES_KEY),
+        AsyncStorage.getItem(FONT_SCALE_KEY),
       ]);
       const ids: string[] = idsRaw ? JSON.parse(idsRaw) : [];
       const bookmarkedArticles: NewsArticle[] = articlesRaw ? JSON.parse(articlesRaw) : [];
-      set({ bookmarkIds: new Set(ids), bookmarkedArticles });
+      set({
+        bookmarkIds: new Set(ids),
+        bookmarkedArticles,
+        ...(fontScaleRaw ? { fontScale: fontScaleRaw as FontScale } : {}),
+      });
     } catch {}
   },
 

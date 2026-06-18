@@ -26,7 +26,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'समाचार',
+          title: 'समाचारग्राम',
           tabBarIcon: ({ color, size }) => (
             <TabIcon emoji="📰" color={color} size={size} />
           ),

@@ -73,6 +73,15 @@ export const CATEGORIES: Category[] = [
     color: '#EF4444',
     gradient: ['#B91C1C', '#EF4444'],
   },
+  {
+    id: 'uttarakhand',
+    nameHindi: 'उत्तराखंड',
+    nameEnglish: 'Uttarakhand',
+    icon: 'map-pin',
+    rssUrl: 'https://news.google.com/rss/headlines/section/geo/Uttarakhand?hl=hi&gl=IN&ceid=IN:hi',
+    color: '#34D399',
+    gradient: ['#059669', '#34D399'],
+  },
 ];
 
 export const getCategoryById = (id: string): Category =>

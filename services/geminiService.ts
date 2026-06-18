@@ -1,19 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const GEMINI_CACHE_KEY = 'gemini_v5_'; // bumped: full article body + 80 words + flash model
-// Set your Gemini API key in .env as EXPO_PUBLIC_GEMINI_API_KEY
-const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '';
-const MODEL = 'gemini-2.0-flash'; // upgraded from flash-lite for better Hindi
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
+// Permanent cache prefix keyed to article URL — never bump this.
+const CACHE_PREFIX = 'groq_perm_';
+
+const API_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY ?? '';
+const MODEL = 'llama-3.3-70b-versatile';
+const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 
 interface SummaryResult {
   titleHindi: string;
   summaryHindi: string;
 }
 
-// Rate-limit guard: max 10 in-flight at once
+// Concurrency guard: max 6 in-flight at once (Groq free tier: ~30 req/min)
 let inFlight = 0;
-const MAX_CONCURRENT = 8;
+const MAX_CONCURRENT = 6;
 const queue: Array<() => void> = [];
 
 function acquireSlot(): Promise<void> {
@@ -22,10 +23,7 @@ function acquireSlot(): Promise<void> {
       inFlight++;
       resolve();
     } else {
-      queue.push(() => {
-        inFlight++;
-        resolve();
-      });
+      queue.push(() => { inFlight++; resolve(); });
     }
   });
 }
@@ -36,89 +34,93 @@ function releaseSlot() {
   if (next) next();
 }
 
+function urlCacheKey(articleUrl: string): string {
+  const stable = articleUrl
+    .replace(/^https?:\/\//, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 120);
+  return CACHE_PREFIX + stable;
+}
+
 export async function summarizeInHindi(
   title: string,
   description: string,
-  articleId: string
+  articleUrl: string
 ): Promise<SummaryResult> {
-  const cacheKey = GEMINI_CACHE_KEY + articleId;
+  const cacheKey = urlCacheKey(articleUrl);
 
-  // Return from cache if available
   try {
     const cached = await AsyncStorage.getItem(cacheKey);
     if (cached) return JSON.parse(cached) as SummaryResult;
   } catch {}
 
-  // Fallback if no API key
-  if (!API_KEY) {
-    return buildFallback(title, description);
-  }
+  if (!API_KEY) return buildFallback(title, description);
 
   await acquireSlot();
   try {
-    const cleanDesc = description.trim().slice(0, 1500);
+    const cleanDesc = description.trim().slice(0, 2000);
     const cleanTitle = title.trim();
 
-    const prompt = `You are a professional Hindi news journalist. Read the article below and respond in JSON.
+    const prompt = `You are a senior Hindi news journalist. Read the article and respond ONLY with valid JSON.
 
-Article:
-Title: ${cleanTitle}
-Content: ${cleanDesc}
+Article Title: ${cleanTitle}
+Article Content: ${cleanDesc}
 
-Return JSON with exactly these two fields:
-1. "titleHindi": A clear, engaging Hindi headline in Devanagari script (10–14 words)
-2. "summaryHindi": A Hindi summary in Devanagari script — exactly 3 complete sentences, around 70–80 words total
+Return JSON with exactly two fields:
+{
+  "titleHindi": "Hindi headline in Devanagari script (10-16 words, compelling and clear)",
+  "summaryHindi": "Hindi summary in Devanagari script"
+}
 
-STRICT RULES for summaryHindi:
-- Write ONLY in Hindi (Devanagari). No English words except proper nouns (people names, place names, org names)
-- Every sentence must be complete and meaningful
-- No bullet points — flowing paragraph only
-- Do NOT use: "but", "and", "is", "the", "for", "of", "in", "with", "was", "has", "that", "which", "also"
-- Use simple, conversational Hindi that anyone can understand
+RULES for summaryHindi:
+- Write 6 to 8 complete, well-formed sentences
+- Target 180 to 220 words total
+- Cover: क्या हुआ, किसने किया, कहाँ हुआ, क्यों हुआ, क्या असर होगा, आगे क्या
+- Pure Devanagari Hindi — no English words except proper nouns
+- Flowing paragraph — no bullets, no numbers
+- Simple conversational Hindi any Indian can understand
 
-Respond ONLY with valid JSON: {"titleHindi":"...","summaryHindi":"..."}`;
+Respond ONLY with the JSON object.`;
 
     const body = {
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 500,
-        responseMimeType: 'application/json',
-      },
+      model: MODEL,
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.3,
+      max_tokens: 1000,
+      response_format: { type: 'json_object' },
     };
 
     const res = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_KEY}`,
+      },
       body: JSON.stringify(body),
     });
 
     if (!res.ok) {
       const err = await res.text();
-      console.warn('Gemini error:', res.status, err.slice(0, 200));
+      console.warn('Groq error:', res.status, err.slice(0, 200));
       return buildFallback(title, description);
     }
 
     const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    const text: string = data?.choices?.[0]?.message?.content ?? '';
 
-    // Extract JSON from response
-    const jsonMatch = text.match(/\{[\s\S]*?\}/);
-    if (jsonMatch) {
-      try {
-        const parsed = JSON.parse(jsonMatch[0]) as Partial<SummaryResult>;
-        const result: SummaryResult = {
-          titleHindi: parsed.titleHindi?.trim() || cleanTitle,
-          summaryHindi: parsed.summaryHindi?.trim() || cleanDesc.slice(0, 300),
-        };
-        await AsyncStorage.setItem(cacheKey, JSON.stringify(result));
-        return result;
-      } catch {}
-    }
+    try {
+      const parsed = JSON.parse(text) as Partial<SummaryResult>;
+      const result: SummaryResult = {
+        titleHindi: parsed.titleHindi?.trim() || cleanTitle,
+        summaryHindi: parsed.summaryHindi?.trim() || cleanDesc.slice(0, 400),
+      };
+      await AsyncStorage.setItem(cacheKey, JSON.stringify(result));
+      return result;
+    } catch {}
 
     return buildFallback(title, description);
   } catch (err) {
-    console.warn('Gemini fetch failed:', err);
+    console.warn('Groq fetch failed:', err);
     return buildFallback(title, description);
   } finally {
     releaseSlot();
@@ -126,10 +128,8 @@ Respond ONLY with valid JSON: {"titleHindi":"...","summaryHindi":"..."}`;
 }
 
 function buildFallback(title: string, description: string): SummaryResult {
-  // description is already plain text (cleaned in newsService), just trim to 60 words
-  const words = description.trim().split(/\s+/).slice(0, 60);
   return {
     titleHindi: title.trim(),
-    summaryHindi: words.join(' '),
+    summaryHindi: description.trim().split(/\s+/).slice(0, 100).join(' '),
   };
 }

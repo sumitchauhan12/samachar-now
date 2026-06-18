@@ -9,6 +9,7 @@ import {
   Share,
   ActivityIndicator,
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../constants/colors';
 import { NewsArticle } from '../types/news';
@@ -16,18 +17,28 @@ import { getCategoryById } from '../constants/categories';
 import { timeAgoHindi } from '../services/newsService';
 import { useNewsStore } from '../store/newsStore';
 
-const { width: W, height: H } = Dimensions.get('window');
+const { width: W } = Dimensions.get('window');
 
 const CATEGORY_EMOJI: Record<string, string> = {
   all: '📰', india: '🇮🇳', world: '🌍', sports: '🏆',
   entertainment: '🎬', tech: '💻', business: '📈', health: '❤️',
+  uttarakhand: '🏔️',
 };
 
 const CARD_BG: Record<string, string> = {
   all: '#100800', india: '#100800', world: '#00090F',
   sports: '#000F05', entertainment: '#0A0010', tech: '#000F0F',
   business: '#0F0C00', health: '#0F0000',
+  uttarakhand: '#001A10',
 };
+
+// Font size scales: headline size, headline lineHeight, summary size, summary lineHeight
+const FONT_SIZES = {
+  normal: { hl: 26, hlLh: 38, sm: 19, smLh: 33 },
+  large:  { hl: 29, hlLh: 42, sm: 22, smLh: 37 },
+  xlarge: { hl: 32, hlLh: 46, sm: 25, smLh: 41 },
+};
+
 
 interface Props {
   article: NewsArticle;
@@ -35,9 +46,15 @@ interface Props {
   total: number;
 }
 
+function sourceDomain(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ''); }
+  catch { return url.slice(0, 40); }
+}
+
 export default function NewsCard({ article, index, total }: Props) {
-  const { toggleBookmark } = useNewsStore();
+  const { toggleBookmark, fontScale, setFontScale } = useNewsStore();
   const cat = getCategoryById(article.category);
+  const fs = FONT_SIZES[fontScale];
 
   const displayTitle   = article.titleHindi   || article.title;
   const displaySummary = article.summaryHindi  || article.description;
@@ -51,13 +68,34 @@ export default function NewsCard({ article, index, total }: Props) {
     toggleBookmark(article);
   }, [article, toggleBookmark]);
 
+  const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.samachar.now';
+  const shareText = `*${displayTitle}*\n\n📰 समाचारग्राम पर पढ़ें:\n${PLAY_STORE_URL}`;
+
   const handleShare = useCallback(async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Share.share({
-      message: `${displayTitle}\n\n${displaySummary}\n\nस्रोत: ${article.source}\n${article.url}`,
-      title: displayTitle,
-    });
-  }, [article, displayTitle, displaySummary]);
+    Share.share({ message: shareText, title: displayTitle });
+  }, [shareText, displayTitle]);
+
+  const handleWhatsApp = useCallback(async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const url = `whatsapp://send?text=${encodeURIComponent(shareText)}`;
+    const canOpen = await Linking.canOpenURL(url);
+    if (canOpen) {
+      Linking.openURL(url);
+    } else {
+      Share.share({ message: shareText, title: displayTitle });
+    }
+  }, [shareText, displayTitle]);
+
+  const shrinkFont = useCallback(() => {
+    if (fontScale === 'xlarge') setFontScale('large');
+    else if (fontScale === 'large') setFontScale('normal');
+  }, [fontScale, setFontScale]);
+
+  const growFont = useCallback(() => {
+    if (fontScale === 'normal') setFontScale('large');
+    else if (fontScale === 'large') setFontScale('xlarge');
+  }, [fontScale, setFontScale]);
 
   return (
     <View style={[styles.card, { backgroundColor: CARD_BG[article.category] ?? '#100800' }]}>
@@ -70,25 +108,49 @@ export default function NewsCard({ article, index, total }: Props) {
             <Text style={[styles.categoryText, { color: cat.color }]}>{cat.nameHindi}</Text>
           </View>
         </View>
-        <Text style={styles.counter}>{index + 1} / {total}</Text>
+
+        {/* Font size controls + counter */}
+        <View style={styles.topRight}>
+          <TouchableOpacity
+            onPress={shrinkFont}
+            style={[styles.fontBtn, fontScale === 'normal' && styles.fontBtnDisabled]}
+            disabled={fontScale === 'normal'}
+            activeOpacity={0.6}
+          >
+            <Text style={[styles.fontBtnText, fontScale === 'normal' && styles.fontBtnTextDisabled]}>A−</Text>
+          </TouchableOpacity>
+
+          <Text style={styles.counter}>{index + 1}/{total}</Text>
+
+          <TouchableOpacity
+            onPress={growFont}
+            style={[styles.fontBtn, fontScale === 'xlarge' && styles.fontBtnDisabled]}
+            disabled={fontScale === 'xlarge'}
+            activeOpacity={0.6}
+          >
+            <Text style={[styles.fontBtnTextLg, fontScale === 'xlarge' && styles.fontBtnTextDisabled]}>A+</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* ── Content ── */}
-      <View style={styles.scroll}>
-        {/* Source row — clickable */}
-        <TouchableOpacity onPress={handleSource} style={styles.metaRow} activeOpacity={0.7}>
+      {/* ── Text body ── */}
+      <View style={styles.body}>
+        {/* Source + time */}
+        <TouchableOpacity onPress={handleSource} activeOpacity={0.7} style={styles.metaRow}>
           <Text style={[styles.sourceText, { color: cat.color }]} numberOfLines={1}>
             {article.source}
           </Text>
           <Text style={styles.metaDot}>·</Text>
           <Text style={styles.timeText}>{timeAgoHindi(article.publishedAt)}</Text>
-          <Text style={[styles.sourceArrow, { color: cat.color }]}> ↗</Text>
+          <Text style={[styles.sourceArrow, { color: cat.color }]}>  ↗</Text>
         </TouchableOpacity>
 
         {/* Headline */}
-        <Text style={styles.headline}>{displayTitle}</Text>
+        <Text style={[styles.headline, { fontSize: fs.hl, lineHeight: fs.hlLh }]}>
+          {displayTitle}
+        </Text>
 
-        {/* Accent line */}
+        {/* Accent divider */}
         <View style={[styles.divider, { backgroundColor: cat.color }]} />
 
         {/* Summary */}
@@ -98,31 +160,42 @@ export default function NewsCard({ article, index, total }: Props) {
             <Text style={styles.loadingText}>  हिंदी सारांश तैयार हो रहा है…</Text>
           </View>
         ) : (
-          <Text style={styles.summary}>{displaySummary}</Text>
+          <Text style={[styles.summary, { fontSize: fs.sm, lineHeight: fs.smLh }]}>
+            {displaySummary}
+          </Text>
         )}
       </View>
 
+      {/* ── Read full article link ── */}
+      <TouchableOpacity
+        onPress={handleSource}
+        style={[styles.readFullRow, { borderTopColor: cat.color + '44' }]}
+        activeOpacity={0.75}
+      >
+        <Text style={styles.readFullLabel}>पूरी खबर पढ़ें  →  </Text>
+        <Text style={[styles.readFullDomain, { color: cat.color }]} numberOfLines={1}>
+          {sourceDomain(article.url)}
+        </Text>
+      </TouchableOpacity>
+
       {/* ── Action bar ── */}
-      <View style={[styles.actionBar, { borderTopColor: cat.color + '33' }]}>
-        <TouchableOpacity onPress={handleSource} style={styles.readMoreBtn} activeOpacity={0.75}>
-          <Text style={[styles.readMoreText, { color: cat.color }]}>पूरी खबर पढ़ें  ›</Text>
+      <View style={[styles.actionBar, { borderTopColor: cat.color + '22' }]}>
+        <TouchableOpacity onPress={handleBookmark} style={styles.iconBtn} activeOpacity={0.7}>
+          <Text style={[styles.iconLabel, article.isBookmarked && { color: cat.color }]}>
+            {article.isBookmarked ? '★' : '☆'}
+          </Text>
+          <Text style={styles.iconCaption}>सहेजें</Text>
         </TouchableOpacity>
 
-        <View style={styles.actions}>
-          <TouchableOpacity onPress={handleBookmark} style={styles.iconBtn} activeOpacity={0.7}>
-            <Text style={[styles.iconLabel, article.isBookmarked && { color: cat.color }]}>
-              {article.isBookmarked ? '★' : '☆'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleShare} style={styles.iconBtn} activeOpacity={0.7}>
-            <Text style={styles.iconLabel}>↗</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+        <TouchableOpacity onPress={handleWhatsApp} style={styles.iconBtn} activeOpacity={0.7}>
+          <MaterialCommunityIcons name="whatsapp" size={22} color="#25D366" />
+          <Text style={styles.iconCaption}>व्हाट्सएप</Text>
+        </TouchableOpacity>
 
-      {/* Swipe handle */}
-      <View style={styles.swipeHandle}>
-        <View style={[styles.swipeBar, { backgroundColor: cat.color + '44' }]} />
+        <TouchableOpacity onPress={handleShare} style={styles.iconBtn} activeOpacity={0.7}>
+          <Text style={styles.iconLabel}>⇧</Text>
+          <Text style={styles.iconCaption}>शेयर</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -130,8 +203,8 @@ export default function NewsCard({ article, index, total }: Props) {
 
 const styles = StyleSheet.create({
   card: {
+    flex: 1,
     width: W,
-    height: H,
     flexDirection: 'column',
   },
 
@@ -140,21 +213,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 8,
   },
   topLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  emoji: {
-    fontSize: 20,
-  },
+  emoji: { fontSize: 18 },
   categoryChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 20,
     borderWidth: 1,
   },
@@ -163,26 +234,56 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.3,
   },
+
+  // Top right: A− counter A+
+  topRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   counter: {
     color: Colors.textMuted,
     fontSize: 12,
     fontWeight: '500',
+    minWidth: 36,
+    textAlign: 'center',
+  },
+  fontBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  fontBtnDisabled: {
+    opacity: 0.3,
+  },
+  fontBtnText: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  fontBtnTextLg: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  fontBtnTextDisabled: {
+    color: Colors.textMuted,
   },
 
-  // Scrollable area
-  scroll: {
+  // Body
+  body: {
     flex: 1,
-  },
-  scrollContent: {
     paddingHorizontal: 18,
-    paddingBottom: 24,
+    paddingTop: 2,
+    overflow: 'hidden',
   },
-
-  // Source row
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 10,
     flexWrap: 'wrap',
   },
   sourceText: {
@@ -190,45 +291,31 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     maxWidth: W * 0.55,
   },
-  sourceArrow: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  sourceArrow: { fontSize: 11, fontWeight: '700' },
   metaDot: {
     color: Colors.textMuted,
-    marginHorizontal: 6,
+    marginHorizontal: 5,
     fontSize: 13,
   },
-  timeText: {
-    color: Colors.textMuted,
-    fontSize: 12,
-  },
+  timeText: { color: Colors.textMuted, fontSize: 12 },
 
-  // Headline
   headline: {
     color: Colors.text,
-    fontSize: 22,
     fontWeight: '800',
-    lineHeight: 32,
     letterSpacing: -0.4,
-    marginBottom: 14,
+    marginBottom: 12,
   },
-
-  // Divider
   divider: {
     height: 2,
     width: 32,
     borderRadius: 2,
-    marginBottom: 16,
+    marginBottom: 14,
   },
 
-  // Summary
   summary: {
-    color: '#C8C8D0',
-    fontSize: 16,
-    lineHeight: 28,
+    color: '#D8D8E2',
     fontWeight: '400',
-    letterSpacing: 0.1,
+    letterSpacing: 0.15,
   },
 
   loadingRow: {
@@ -242,46 +329,50 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
 
-  // Action bar
-  actionBar: {
-    height: 54,
+  // Read full article strip
+  readFullRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 18,
-    borderTopWidth: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  readMoreBtn: {
     paddingVertical: 10,
+    borderTopWidth: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
-  readMoreText: {
+  readFullLabel: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  readFullDomain: {
     fontSize: 13,
     fontWeight: '700',
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconLabel: {
-    fontSize: 20,
-    color: Colors.textSecondary,
+    flexShrink: 1,
+    textDecorationLine: 'underline',
   },
 
-  swipeHandle: {
-    height: 18,
+  // Action bar
+  actionBar: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderTopWidth: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  iconBtn: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 6,
   },
-  swipeBar: {
-    width: 36,
-    height: 3,
-    borderRadius: 2,
+  iconLabel: {
+    fontSize: 18,
+    color: Colors.textSecondary,
+  },
+  iconCaption: {
+    fontSize: 10,
+    color: Colors.textMuted,
+    marginTop: 1,
+    fontWeight: '500',
   },
 });
