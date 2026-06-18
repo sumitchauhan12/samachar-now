@@ -22,9 +22,32 @@ const FEEDS: Record<string, string[]> = {
                   'https://www.amarujala.com/rss/uttarakhand.xml'],
 };
 
-function extractSource(xml: string, fallback: string): string {
-  const m = xml.match(/<managingEditor>[^<]*<\/managingEditor>|<title>([^<]+)<\/title>/);
-  return m?.[1]?.trim() || fallback;
+// Decode HTML entities then strip all tags → plain text
+function htmlToPlain(raw: string): string {
+  return raw
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/gi, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Strip trailing " - Source Name" appended by Google News
+function cleanTitle(title: string): string {
+  return title.replace(/\s*[-–—]\s*[^-–—]{2,50}$/, '').trim();
+}
+
+// True if the description looks like a Google News HTML list (useless for summarization)
+function isGoogleNewsHtmlDesc(text: string): boolean {
+  // After decoding, Google News descriptions look like just the article title repeated
+  // or very short (<80 chars) because there's no real body text
+  return text.length < 80 || /^https?:\/\//.test(text);
 }
 
 function parseItems(xml: string, category: string, feedUrl: string): RawArticle[] {
@@ -33,29 +56,33 @@ function parseItems(xml: string, category: string, feedUrl: string): RawArticle[
   const blocks = xml.match(/<item>([\s\S]*?)<\/item>/g) ?? [];
 
   for (const block of blocks) {
-    const title = block.match(/<title><!\[CDATA\[([^\]]+)\]\]><\/title>|<title>([^<]+)<\/title>/)?.[1]
+    const rawTitle = block.match(/<title><!\[CDATA\[([^\]]+)\]\]><\/title>|<title>([^<]+)<\/title>/)?.[1]
       ?? block.match(/<title>([^<]+)<\/title>/)?.[1]
       ?? '';
-    const link  = block.match(/<link>([^<]+)<\/link>|<guid[^>]*>([^<]+)<\/guid>/)?.[1]
+    const link = block.match(/<link>([^<]+)<\/link>|<guid[^>]*>([^<]+)<\/guid>/)?.[1]
       ?? block.match(/<guid[^>]*>([^<]+)<\/guid>/)?.[1]
       ?? '';
-    const desc  = block.match(/<description><!\[CDATA\[([^\]]+)\]\]><\/description>|<description>([^<]+)<\/description>/)?.[1]
+    const rawDesc = block.match(/<description><!\[CDATA\[([^\]]+)\]\]><\/description>|<description>([^<]+)<\/description>/)?.[1]
       ?? block.match(/<description>([^<]+)<\/description>/)?.[1]
       ?? '';
     const pubDate = block.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1] ?? null;
     const source = block.match(/<source[^>]*>([^<]+)<\/source>/)?.[1]?.trim() || feedHost;
 
-    const cleanTitle = title.replace(/<[^>]+>/g, '').trim();
-    const cleanDesc  = desc.replace(/<[^>]+>/g, '').trim();
-    const cleanLink  = link.trim();
+    const title = cleanTitle(htmlToPlain(rawTitle));
+    const desc  = htmlToPlain(rawDesc);
+    const url   = link.trim();
 
-    if (cleanTitle.length < 15 || cleanDesc.length < 60 || !cleanLink.startsWith('http')) continue;
-    if (/sponsored|advertisement|प्रायोजित/i.test(cleanTitle)) continue;
+    if (title.length < 15 || !url.startsWith('http')) continue;
+    if (/sponsored|advertisement|प्रायोजित/i.test(title)) continue;
+
+    // If description is useless (Google News HTML list), fall back to title so
+    // Groq still gets something meaningful to summarize
+    const usableDesc = isGoogleNewsHtmlDesc(desc) ? title : desc.slice(0, 2000);
 
     items.push({
-      url: cleanLink,
-      title: cleanTitle,
-      description: cleanDesc.slice(0, 2000),
+      url,
+      title,
+      description: usableDesc,
       source,
       publishedAt: pubDate ? new Date(pubDate).toISOString() : null,
       category,
@@ -84,7 +111,6 @@ export async function fetchAllCategories(): Promise<RawArticle[]> {
       } catch {}
     }
 
-    // Deduplicate by title prefix within category
     const seenTitles = new Set<string>();
     let count = 0;
     for (const item of categoryArticles) {
