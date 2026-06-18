@@ -11,15 +11,22 @@ export async function GET(req: NextRequest) {
   try {
     await initSchema();
     const db = getDb();
-    const rows = await db`
-      SELECT
-        id, url, category, title, title_hindi, summary_hindi,
-        source, published_at, created_at
-      FROM articles
-      WHERE category = ${category}
-      ORDER BY created_at DESC
-      LIMIT ${limit}
-    `;
+    const rows = category === 'all'
+      ? await db`
+          SELECT id, url, category, title, title_hindi, summary_hindi,
+                 source, published_at, created_at
+          FROM articles
+          ORDER BY created_at DESC
+          LIMIT ${limit}
+        `
+      : await db`
+          SELECT id, url, category, title, title_hindi, summary_hindi,
+                 source, published_at, created_at
+          FROM articles
+          WHERE category = ${category}
+          ORDER BY created_at DESC
+          LIMIT ${limit}
+        `;
 
     return NextResponse.json({ articles: rows }, {
       headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },

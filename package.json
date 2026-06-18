@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@napi-rs/canvas": "^1.0.0",
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3"
   },

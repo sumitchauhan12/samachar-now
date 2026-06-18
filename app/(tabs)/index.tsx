@@ -82,6 +82,7 @@ export default function HomeScreen() {
       {/* News feed */}
       {loading && articles.length === 0 ? (
         <FlatList
+          key="skeleton"
           data={[1, 2, 3]}
           renderItem={() => <View style={{ height: cardHeight }}><LoadingCard /></View>}
           keyExtractor={(_, i) => `skeleton-${i}`}
@@ -91,6 +92,7 @@ export default function HomeScreen() {
         <ErrorView error={error} onRetry={refreshNews} />
       ) : (
         <FlatList
+          key="news"
           ref={listRef}
           data={articles}
           renderItem={renderItem}

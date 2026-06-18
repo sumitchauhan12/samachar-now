@@ -13,15 +13,40 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const { searchParams } = new URL(req.url);
+  const forceFlush = searchParams.get('flush') === '1';
+
   try {
     await initSchema();
+    const db = getDb();
 
-    const allArticles = await fetchAllCategories();
-    if (allArticles.length === 0) {
-      return NextResponse.json({ message: 'No articles fetched', inserted: 0 });
+    // Purge any rows whose summary still contains un-decoded HTML entities.
+    let purged = 0;
+    try {
+      const result = await db`
+        DELETE FROM articles
+        WHERE summary_hindi LIKE '%&lt;%'
+           OR summary_hindi LIKE '%&gt;%'
+           OR title_hindi   LIKE '%&lt;%'
+      `;
+      purged = (result as unknown as { count: number }).count ?? 0;
+    } catch { /* non-fatal */ }
+
+    // flush=1: wipe all articles so next insert is a clean repopulation
+    if (forceFlush) {
+      try { await db`TRUNCATE TABLE articles`; } catch { /* non-fatal */ }
     }
 
-    const db = getDb();
+    const allArticles = await fetchAllCategories();
+    // Debug: count per category and source to diagnose feed issues
+    const debug: Record<string, Record<string, number>> = {};
+    for (const a of allArticles) {
+      debug[a.category] = debug[a.category] ?? {};
+      debug[a.category][a.source] = (debug[a.category][a.source] ?? 0) + 1;
+    }
+    if (allArticles.length === 0) {
+      return NextResponse.json({ message: 'No articles fetched', inserted: 0, purged, debug });
+    }
     const urls = allArticles.map(a => a.url);
     const existing = await db`
       SELECT url FROM articles WHERE url = ANY(${urls})
@@ -76,6 +101,8 @@ export async function POST(req: NextRequest) {
       fetched: allArticles.length,
       new: newArticles.length,
       inserted,
+      purged,
+      debug,
     });
   } catch (err) {
     console.error('Refresh error:', err);

@@ -9,70 +9,69 @@ export interface RawArticle {
 
 // Display names for feed hostnames
 const SOURCE_NAMES: Record<string, string> = {
-  'thehindu.com':      'The Hindu',
-  'indianexpress.com': 'Indian Express',
-  'theprint.in':       'The Print',
-  'scroll.in':         'Scroll',
-  'ndtv.com':          'NDTV',
-  'ndtv.in':           'NDTV Hindi',
-  'sports.ndtv.com':   'NDTV Sports',
-  'amarujala.com':     'Amar Ujala',
-  'bloomberg.com':     'Bloomberg',
+  'thehindu.com':         'The Hindu',
+  'indianexpress.com':    'Indian Express',
+  'theprint.in':          'The Print',
+  'scroll.in':            'Scroll',
+  'ndtv.com':             'NDTV',
+  'ndtv.in':              'NDTV Hindi',
+  'sports.ndtv.com':      'NDTV Sports',
+  'amarujala.com':        'Amar Ujala',
+  'hindustantimes.com':   'Hindustan Times',
+  'livemint.com':         'Mint',
+  'thewire.in':           'The Wire',
+  'feeds.feedburner.com': 'NDTV',
 };
 
-// Quality outlets with real article excerpts in their RSS descriptions.
-// Each feed is tried independently; failures are silently skipped.
+// Most Indian news sites (The Hindu, Indian Express, NDTV, etc.) geo-block
+// or rate-limit Vercel's US servers (IAD1). Google News RSS aggregates those
+// same publishers but serves from globally accessible CDN — verified working.
+// Direct feeds kept only for outlets confirmed reachable from US IPs.
+// No "all" category — /api/news?category=all queries across all categories.
 const FEEDS: Record<string, string[]> = {
-  all: [
-    'https://www.thehindu.com/news/?service=rss',
-    'https://indianexpress.com/feed/',
-    'https://theprint.in/feed/',
-    'https://scroll.in/feed',
-  ],
   india: [
-    'https://www.thehindu.com/news/national/?service=rss',
-    'https://indianexpress.com/section/india/feed/',
+    'https://news.google.com/rss/headlines/section/geo/India?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/geo/India?hl=hi&gl=IN&ceid=IN:hi',
     'https://theprint.in/category/india/feed/',
-    'https://scroll.in/feed',
+    'https://thewire.in/feed',
   ],
   world: [
-    'https://www.thehindu.com/news/international/?service=rss',
-    'https://indianexpress.com/section/world/feed/',
+    'https://news.google.com/rss/headlines/section/topic/WORLD_NEWS?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/topic/WORLD_NEWS?hl=hi&gl=IN&ceid=IN:hi',
     'https://theprint.in/category/world/feed/',
   ],
   sports: [
-    'https://www.thehindu.com/sport/?service=rss',
-    'https://indianexpress.com/section/sports/feed/',
-    'https://sports.ndtv.com/rss/all',
+    'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=hi&gl=IN&ceid=IN:hi',
+    'https://theprint.in/sport/feed/',
   ],
   entertainment: [
-    'https://www.thehindu.com/entertainment/?service=rss',
-    'https://indianexpress.com/section/entertainment/feed/',
-    'https://scroll.in/art-culture/feed',
+    'https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=hi&gl=IN&ceid=IN:hi',
+    'https://scroll.in/reel/feed',
   ],
   tech: [
-    'https://www.thehindu.com/sci-tech/?service=rss',
-    'https://indianexpress.com/section/technology/feed/',
+    'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=hi&gl=IN&ceid=IN:hi',
     'https://theprint.in/science/feed/',
   ],
   business: [
-    'https://www.thehindu.com/business/?service=rss',
-    'https://indianexpress.com/section/business/feed/',
+    'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=hi&gl=IN&ceid=IN:hi',
     'https://theprint.in/economy/feed/',
   ],
   health: [
-    'https://www.thehindu.com/sci-tech/health/?service=rss',
-    'https://indianexpress.com/section/lifestyle/health/feed/',
+    'https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/headlines/section/topic/HEALTH?hl=hi&gl=IN&ceid=IN:hi',
   ],
   uttarakhand: [
-    // Best regional sources for Uttarakhand
     'https://www.amarujala.com/rss/uttarakhand.xml',
     'https://news.google.com/rss/headlines/section/geo/Uttarakhand?hl=hi&gl=IN&ceid=IN:hi',
   ],
 };
 
 // Decode HTML entities then strip all tags → plain text
-function htmlToPlain(raw: string): string {
+export function htmlToPlain(raw: string): string {
   return raw
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
@@ -88,12 +87,12 @@ function htmlToPlain(raw: string): string {
 }
 
 // Strip trailing " - Source Name" appended by Google News and some aggregators
-function cleanTitle(title: string): string {
-  return title.replace(/\s*[-–—]\s*[^-–—]{2,50}$/, '').trim();
+export function cleanTitle(title: string): string {
+  return title.replace(/\s+[-–—]\s*[^-–—]{2,50}$/, '').trim();
 }
 
 // Descriptions that are just a URL or too short carry no real content
-function isUselessDesc(text: string): boolean {
+export function isUselessDesc(text: string): boolean {
   return text.length < 80 || /^https?:\/\//.test(text);
 }
 
@@ -103,7 +102,7 @@ function resolveSource(block: string, feedHost: string): string {
   return SOURCE_NAMES[raw] ?? SOURCE_NAMES[feedHost] ?? raw;
 }
 
-function parseItems(xml: string, category: string, feedUrl: string): RawArticle[] {
+export function parseItems(xml: string, category: string, feedUrl: string): RawArticle[] {
   const items: RawArticle[] = [];
   const feedHost = new URL(feedUrl).hostname.replace(/^www\./, '');
   const blocks = xml.match(/<item>([\s\S]*?)<\/item>/g) ?? [];
@@ -144,38 +143,49 @@ function parseItems(xml: string, category: string, feedUrl: string): RawArticle[
 }
 
 export async function fetchAllCategories(): Promise<RawArticle[]> {
-  const results: RawArticle[] = [];
-  const seenUrls = new Set<string>();
+  // Fetch ALL categories and ALL feeds concurrently (not sequentially) so the
+  // total wall-clock time is bounded by the single slowest feed, not N×slowest.
+  const categoryResults = await Promise.all(
+    Object.entries(FEEDS).map(async ([category, urls]) => {
+      const perFeed = await Promise.all(
+        urls.map(async (feedUrl) => {
+          try {
+            const res = await fetch(feedUrl, {
+              headers: { 'User-Agent': 'SamacharGram/1.0 (+https://samacharapp.in)' },
+              signal: AbortSignal.timeout(6000),
+            });
+            if (!res.ok) return [] as RawArticle[];
+            return parseItems(await res.text(), category, feedUrl);
+          } catch {
+            return [] as RawArticle[];
+          }
+        })
+      );
 
-  for (const [category, urls] of Object.entries(FEEDS)) {
-    const categoryArticles: RawArticle[] = [];
+      // Round-robin across feeds so every source gets representation.
+      // Per-category dedup only — same URL can appear in multiple categories.
+      const MAX = 30;
+      const perFeedCap = Math.max(3, Math.ceil(MAX / Math.max(perFeed.length, 1)));
+      const seenUrls = new Set<string>();
+      const seenTitles = new Set<string>();
+      const selected: RawArticle[] = [];
 
-    for (const feedUrl of urls) {
-      try {
-        const res = await fetch(feedUrl, {
-          headers: { 'User-Agent': 'SamacharGram/1.0 (+https://samacharapp.in)' },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) continue;
-        const xml = await res.text();
-        categoryArticles.push(...parseItems(xml, category, feedUrl));
-      } catch {
-        // Feed unavailable — skip silently
+      for (const feedItems of perFeed) {
+        let feedCount = 0;
+        for (const item of feedItems) {
+          if (selected.length >= MAX || feedCount >= perFeedCap) break;
+          if (seenUrls.has(item.url)) continue;
+          const titleKey = item.title.split(/\s+/).slice(0, 5).join(' ').toLowerCase();
+          if (seenTitles.has(titleKey)) continue;
+          seenTitles.add(titleKey);
+          seenUrls.add(item.url);
+          selected.push(item);
+          feedCount++;
+        }
       }
-    }
+      return selected;
+    })
+  );
 
-    const seenTitles = new Set<string>();
-    let count = 0;
-    for (const item of categoryArticles) {
-      if (seenUrls.has(item.url)) continue;
-      const titleKey = item.title.split(/\s+/).slice(0, 5).join(' ').toLowerCase();
-      if (seenTitles.has(titleKey)) continue;
-      seenTitles.add(titleKey);
-      seenUrls.add(item.url);
-      results.push(item);
-      if (++count >= 25) break;
-    }
-  }
-
-  return results;
+  return categoryResults.flat();
 }
