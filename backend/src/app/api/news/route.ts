@@ -11,11 +11,14 @@ export async function GET(req: NextRequest) {
   try {
     await initSchema();
     const db = getDb();
+    // Only return articles whose Hindi title contains Devanagari script —
+    // this filters out articles where Groq translation failed (fell back to English).
     const rows = category === 'all'
       ? await db`
           SELECT id, url, category, title, title_hindi, summary_hindi,
                  source, published_at, created_at
           FROM articles
+          WHERE title_hindi ~ '[अ-ह]'
           ORDER BY created_at DESC
           LIMIT ${limit}
         `
@@ -24,6 +27,7 @@ export async function GET(req: NextRequest) {
                  source, published_at, created_at
           FROM articles
           WHERE category = ${category}
+            AND title_hindi ~ '[अ-ह]'
           ORDER BY created_at DESC
           LIMIT ${limit}
         `;
