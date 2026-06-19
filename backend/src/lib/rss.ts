@@ -176,7 +176,7 @@ export async function fetchAllCategories(): Promise<RawArticle[]> {
         })
       );
 
-      const MAX = 30;
+      const MAX = 10;
       const perFeedCap = Math.max(3, Math.ceil(MAX / Math.max(perFeed.length, 1)));
       const seenUrls = new Set<string>();
       const seenTitles = new Set<string>();

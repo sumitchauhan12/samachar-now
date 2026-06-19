@@ -63,9 +63,14 @@ export async function POST(req: NextRequest) {
     );
 
     let inserted = 0;
+    let skipped = 0;
     for (let i = 0; i < newArticles.length; i++) {
       const article = newArticles[i];
       const summary = summaries[i];
+      // Drop articles Groq couldn't translate — never store English fallback
+      if (!summary) { skipped++; continue; }
+      // Verify the title is actually in Devanagari (catches model responding in English)
+      if (!/[अ-ह]/.test(summary.titleHindi)) { skipped++; continue; }
       try {
         await db`
           INSERT INTO articles (url, category, title, title_hindi, summary_hindi, source, published_at)
@@ -73,8 +78,8 @@ export async function POST(req: NextRequest) {
             ${article.url},
             ${article.category},
             ${article.title},
-            ${summary?.titleHindi ?? article.title},
-            ${summary?.summaryHindi ?? article.description.slice(0, 400)},
+            ${summary.titleHindi},
+            ${summary.summaryHindi},
             ${article.source},
             ${article.publishedAt}
           )
@@ -101,6 +106,7 @@ export async function POST(req: NextRequest) {
       fetched: allArticles.length,
       new: newArticles.length,
       inserted,
+      skipped,
       purged,
       debug,
     });
