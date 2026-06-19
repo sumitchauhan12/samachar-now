@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
                  source, published_at, created_at
           FROM ranked
           WHERE rn <= 8
-          ORDER BY rn, created_at DESC
+          ORDER BY published_at DESC NULLS LAST
           LIMIT ${limit}
         `
       : await db`
