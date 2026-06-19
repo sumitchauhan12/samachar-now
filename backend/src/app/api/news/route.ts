@@ -22,13 +22,12 @@ export async function GET(req: NextRequest) {
                    source, published_at, created_at,
                    ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) AS rn
             FROM articles
-            WHERE title_hindi ~ '[अ-ह]'
           )
           SELECT id, url, category, title, title_hindi, summary_hindi,
                  source, published_at, created_at
           FROM ranked
           WHERE rn <= 8
-          ORDER BY created_at DESC
+          ORDER BY rn, created_at DESC
           LIMIT ${limit}
         `
       : await db`
@@ -36,7 +35,6 @@ export async function GET(req: NextRequest) {
                  source, published_at, created_at
           FROM articles
           WHERE category = ${category}
-            AND title_hindi ~ '[अ-ह]'
           ORDER BY created_at DESC
           LIMIT ${limit}
         `;
