@@ -13,12 +13,21 @@ export async function GET(req: NextRequest) {
     const db = getDb();
     // Only return articles whose Hindi title contains Devanagari script —
     // this filters out articles where Groq translation failed (fell back to English).
+    // For "all": balance across categories (≤8 per category) so one region
+    // (e.g. uttarakhand) doesn't flood the feed.
     const rows = category === 'all'
       ? await db`
+          WITH ranked AS (
+            SELECT id, url, category, title, title_hindi, summary_hindi,
+                   source, published_at, created_at,
+                   ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) AS rn
+            FROM articles
+            WHERE title_hindi ~ '[अ-ह]'
+          )
           SELECT id, url, category, title, title_hindi, summary_hindi,
                  source, published_at, created_at
-          FROM articles
-          WHERE title_hindi ~ '[अ-ह]'
+          FROM ranked
+          WHERE rn <= 8
           ORDER BY created_at DESC
           LIMIT ${limit}
         `

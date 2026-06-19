@@ -31,6 +31,8 @@ RULES for summaryHindi:
 - Pure Devanagari Hindi — no English words except proper nouns
 - Flowing paragraph — no bullets, no numbers
 - Simple conversational Hindi any Indian can understand
+- IGNORE any news outlet names (Jagran, Dainik Bhaskar, Live Hindustan, NDTV, etc.) that appear in the content — they are attribution markers, not part of the story
+- Base the summary ONLY on the actual news event described in the title and content
 
 Respond ONLY with the JSON object.`;
 

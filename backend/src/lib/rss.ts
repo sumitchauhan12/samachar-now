@@ -7,68 +7,83 @@ export interface RawArticle {
   category: string;
 }
 
-// Display names for feed hostnames
+// Display names keyed by what appears in Google News <source> tags
 const SOURCE_NAMES: Record<string, string> = {
-  'thehindu.com':         'The Hindu',
-  'indianexpress.com':    'Indian Express',
-  'theprint.in':          'The Print',
-  'scroll.in':            'Scroll',
-  'ndtv.com':             'NDTV',
-  'ndtv.in':              'NDTV Hindi',
-  'sports.ndtv.com':      'NDTV Sports',
-  'amarujala.com':        'Amar Ujala',
-  'hindustantimes.com':   'Hindustan Times',
-  'livemint.com':         'Mint',
-  'thewire.in':           'The Wire',
-  'feeds.feedburner.com': 'NDTV',
+  'The Hindu':          'The Hindu',
+  'The Indian Express': 'Indian Express',
+  'Indian Express':     'Indian Express',
+  'PTI':                'PTI',
+  'Press Trust of India': 'PTI',
+  'Reuters':            'Reuters',
+  'Bloomberg':          'Bloomberg',
+  'Bloomberg.com':      'Bloomberg',
+  'thehindu.com':       'The Hindu',
+  'indianexpress.com':  'Indian Express',
 };
 
-// Most Indian news sites (The Hindu, Indian Express, NDTV, etc.) geo-block
-// or rate-limit Vercel's US servers (IAD1). Google News RSS aggregates those
-// same publishers but serves from globally accessible CDN — verified working.
-// Direct feeds kept only for outlets confirmed reachable from US IPs.
-// No "all" category — /api/news?category=all queries across all categories.
+// Google News site-search feeds for quality English-language sources.
+// Direct publisher RSS is geo-blocked from Vercel's US servers (IAD1).
+// Site-search feeds route through Google's CDN and attribute the original
+// publisher via the RSS <source> tag.
+// Uttarakhand uses Amar Ujala direct (confirmed reachable from US IPs)
+// as a regional supplement only — kept to a single feed.
 const FEEDS: Record<string, string[]> = {
   india: [
-    'https://news.google.com/rss/headlines/section/geo/India?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/geo/India?hl=hi&gl=IN&ceid=IN:hi',
-    'https://theprint.in/category/india/feed/',
-    'https://thewire.in/feed',
+    'https://news.google.com/rss/search?q=site:thehindu.com+india&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+india&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=PTI+india+national&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Reuters+india+national&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   world: [
-    'https://news.google.com/rss/headlines/section/topic/WORLD_NEWS?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/topic/WORLD_NEWS?hl=hi&gl=IN&ceid=IN:hi',
-    'https://theprint.in/category/world/feed/',
+    'https://news.google.com/rss/search?q=site:thehindu.com+international+world&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+world&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Reuters+world+international&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Bloomberg+india+world&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   sports: [
-    'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=hi&gl=IN&ceid=IN:hi',
-    'https://theprint.in/sport/feed/',
+    'https://news.google.com/rss/search?q=site:thehindu.com+sports+cricket&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+sports&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=PTI+cricket+sports+india&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Reuters+india+cricket+sports&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   entertainment: [
-    'https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=hi&gl=IN&ceid=IN:hi',
-    'https://scroll.in/reel/feed',
+    'https://news.google.com/rss/search?q=site:thehindu.com+entertainment+cinema&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+entertainment+bollywood&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=PTI+bollywood+film+india&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   tech: [
-    'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=hi&gl=IN&ceid=IN:hi',
-    'https://theprint.in/science/feed/',
+    'https://news.google.com/rss/search?q=site:thehindu.com+technology&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+technology&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Reuters+india+technology&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   business: [
-    'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=hi&gl=IN&ceid=IN:hi',
-    'https://theprint.in/economy/feed/',
+    'https://news.google.com/rss/search?q=site:thehindu.com+economy+business&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+economy&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Reuters+india+economy+business&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=Bloomberg+india+economy&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   health: [
-    'https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en-IN&gl=IN&ceid=IN:en',
-    'https://news.google.com/rss/headlines/section/topic/HEALTH?hl=hi&gl=IN&ceid=IN:hi',
+    'https://news.google.com/rss/search?q=site:thehindu.com+health+medicine&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=site:indianexpress.com+health&hl=en-IN&gl=IN&ceid=IN:en',
+    'https://news.google.com/rss/search?q=PTI+india+health+medical&hl=en-IN&gl=IN&ceid=IN:en',
   ],
   uttarakhand: [
     'https://www.amarujala.com/rss/uttarakhand.xml',
-    'https://news.google.com/rss/headlines/section/geo/Uttarakhand?hl=hi&gl=IN&ceid=IN:hi',
+    'https://news.google.com/rss/search?q=Uttarakhand+news&hl=en-IN&gl=IN&ceid=IN:en',
   ],
 };
+
+// Known news outlet names that appear as bare text in Google News cluster
+// descriptions ("Headline Source Another headline Source2"). Truncate the
+// description at the first occurrence so Groq gets clean article text.
+const CLUSTER_SOURCE_RE = /\b(Jagran|Dainik Bhaskar|Live Hindustan|Amar Ujala|Navbharat Times|ABP News|Aaj Tak|AajTak|NDTV|Hindustan Times|The Hindu|Indian Express|Times of India|India Today|News18|PTI|Reuters|Bloomberg|The Print|Scroll|The Wire|Zee News|Republic|ANI)\b/;
+
+function stripClusterDesc(text: string): string {
+  const m = CLUSTER_SOURCE_RE.exec(text);
+  // Only truncate if a source name appears mid-text (not at the start)
+  if (m && m.index > 40) return text.slice(0, m.index).trim();
+  return text;
+}
 
 // Decode HTML entities then strip all tags → plain text
 export function htmlToPlain(raw: string): string {
@@ -120,14 +135,15 @@ export function parseItems(xml: string, category: string, feedUrl: string): RawA
     const pubDate = block.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1] ?? null;
 
     const title = cleanTitle(htmlToPlain(rawTitle));
-    const desc  = htmlToPlain(rawDesc);
-    const url   = link.trim();
+    const rawDescPlain = htmlToPlain(rawDesc);
+    // Strip Google News cluster attribution ("...text Jagran Another story...")
+    const desc = stripClusterDesc(rawDescPlain);
+    const url  = link.trim();
 
     if (title.length < 15 || !url.startsWith('http')) continue;
     if (/sponsored|advertisement|प्रायोजित/i.test(title)) continue;
 
-    // When description is useless (URL-only or too short), fall back to
-    // title so Groq still receives meaningful text for summarisation
+    // When description is useless (URL-only or too short), fall back to title
     const usableDesc = isUselessDesc(desc) ? title : desc.slice(0, 2000);
 
     items.push({
@@ -143,8 +159,6 @@ export function parseItems(xml: string, category: string, feedUrl: string): RawA
 }
 
 export async function fetchAllCategories(): Promise<RawArticle[]> {
-  // Fetch ALL categories and ALL feeds concurrently (not sequentially) so the
-  // total wall-clock time is bounded by the single slowest feed, not N×slowest.
   const categoryResults = await Promise.all(
     Object.entries(FEEDS).map(async ([category, urls]) => {
       const perFeed = await Promise.all(
@@ -162,8 +176,6 @@ export async function fetchAllCategories(): Promise<RawArticle[]> {
         })
       );
 
-      // Round-robin across feeds so every source gets representation.
-      // Per-category dedup only — same URL can appear in multiple categories.
       const MAX = 30;
       const perFeedCap = Math.max(3, Math.ceil(MAX / Math.max(perFeed.length, 1)));
       const seenUrls = new Set<string>();
