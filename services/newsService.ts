@@ -172,8 +172,8 @@ export async function fetchArticleContent(articleUrl: string): Promise<ArticleCo
     // Extract article body text from <article>, <main>, or <p> tags
     const bodyText = extractArticleBody(html);
 
-    // Reject cookie/consent walls — they produce useless summaries
-    if (!bodyText || isCookieWall(bodyText)) {
+    // Reject cookie/consent walls or thin content (less than 200 chars = ~35 words minimum)
+    if (!bodyText || bodyText.length < 200 || isCookieWall(bodyText)) {
       await AsyncStorage.setItem(cacheKey, JSON.stringify({ data: null, ts: Date.now() }));
       return null;
     }
@@ -207,7 +207,7 @@ function extractArticleBody(html: string): string {
   let m: RegExpExecArray | null;
   while ((m = pRe.exec(source)) !== null) {
     const text = htmlToPlainText(m[1]).trim();
-    if (text.length > 40) paragraphs.push(text); // skip tiny captions
+    if (text.length > 50) paragraphs.push(text); // skip tiny captions (increased from 40)
   }
 
   const body = paragraphs.join(' ').slice(0, 2500);
@@ -238,40 +238,107 @@ function isQualityArticle(item: RawItem): boolean {
   const desc  = item.description.trim();
 
   if (title.length < 15) return false;   // headline too short to be real news
-  if (desc.length  < 60) return false;   // no real content beyond headline
+  if (desc.length  < 180) return false;   // require substantial summary (increased from 120)
   if (!item.link.startsWith('http')) return false;
 
-  // Promotional / sponsored content
+  // Ensure minimum word count in description (at least 30 words)
+  const wordCount = desc.split(/\s+/).length;
+  if (wordCount < 30) return false;
+
   const lower = title.toLowerCase();
+
+  // ===== CLICKBAIT PATTERNS =====
+
+  // 1. Vague/sensational Hindi patterns
+  const clickbaitPatterns = [
+    /आप (नहीं )?जानते (होंगे|थे)?/i,  // "You didn't know"
+    /इसे (देखकर|सुनकर|पढ़कर) आप/i,  // "You won't believe"
+    /जब.*तब|जब.*तो/i,  // Vague "when..then" structure
+  ];
+
+  for (const pattern of clickbaitPatterns) {
+    if (pattern.test(title)) return false;
+  }
+
+  // 2. Celebrity gossip/entertainment fluff
+  const gossipTerms = [
+    'बॉलीवुड', 'सेलिब्रिटी', 'अभिनेत्री', 'अभिनेता',
+    'रियलिटी शो', 'कन्टेस्ट', 'इंस्टाग्राम', 'इंस्टा',
+  ];
+  if (gossipTerms.some(t => lower.includes(t))) return false;
+
+  // 3. Trolling/memes/jokes (not real news)
+  const noiseTerms = [
+    'ट्रोलिंग', 'मीम', 'मजाक', 'हंसी', 'खिल्ली',
+    'व्हाट्सएप स्टेटस', 'ट्विटर जोक',
+  ];
+  if (noiseTerms.some(t => lower.includes(t))) return false;
+
+  // 4. Fan reactions/opinions (not news)
+  const opinionPatterns = [
+    /रिएक्शन|प्रतिक्रिया|कहा|बोले|बता/i,
+    /फैंस|दर्शकों|लोगों/i,
+  ];
+  for (const pattern of opinionPatterns) {
+    if (pattern.test(title)) return false;
+  }
+
+  // 5. Promotional / sponsored content
   const promoTerms = [
     'प्रायोजित', 'विज्ञापन', 'sponsored', 'advertisement',
     'buy now', 'discount', 'sale', 'coupon', 'promo', 'offer of the',
   ];
   if (promoTerms.some(t => lower.includes(t))) return false;
 
-  // Excessive exclamation = clickbait
-  if ((title.match(/!/g) ?? []).length > 2) return false;
+  // 6. Excessive punctuation = clickbait
+  const exclamations = (title.match(/!/g) ?? []).length;
+  const questions = (title.match(/\?/g) ?? []).length;
+  if (exclamations > 1 || questions > 1) return false;  // More than one ! or ? is sensational
 
   return true;
 }
 
-// Remove near-duplicate stories — Google News often returns the same event
-// from 5 different outlets. Key = first 4 words of the title (lang-agnostic).
+// Remove near-duplicate stories using entity extraction
+// Keeps the version with the longest/most detailed description
+function extractTitleEntities(title: string): string {
+  // Remove temporal/filler words that clutter deduplication
+  const fillerWords = [
+    'एक', 'कुछ', 'नया', 'आज', 'कल', 'है', 'हैं', 'था', 'थे',
+    'होगा', 'होंगे', 'की', 'का', 'के', 'में', 'पर', 'और', 'या',
+  ];
+
+  const important = title
+    .replace(/[^\wऀ-ॿ\s]/g, ' ')  // Keep Devanagari + Latin + spaces
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(w => w.length > 2 && !fillerWords.includes(w))  // Keep only substantial words
+    .slice(0, 6)  // First 6 important words (was 4, now 6 for better specificity)
+    .join(' ');
+
+  return important;
+}
+
 function deduplicateByTitle(items: RawItem[]): RawItem[] {
-  const seen = new Set<string>();
-  return items.filter(item => {
-    // Keep Devanagari (ऀ-ॿ), Latin word chars, and spaces; strip punctuation
-    const key = item.title
-      .replace(/[^\wऀ-ॿ\s]/g, ' ')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 4)
-      .join(' ')
-      .toLowerCase();
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const seenGroups = new Map<string, RawItem>();
+
+  for (const item of items) {
+    const key = extractTitleEntities(item.title);
+
+    if (!key) continue;  // Skip items with no extractable entities
+
+    if (!seenGroups.has(key)) {
+      seenGroups.set(key, item);
+    } else {
+      // Keep the one with longer description (more details = better quality)
+      const existing = seenGroups.get(key)!;
+      if (item.description.length > existing.description.length) {
+        seenGroups.set(key, item);
+      }
+    }
+  }
+
+  return Array.from(seenGroups.values());
 }
 
 // Cap articles per source domain — prevents one outlet flooding the feed
@@ -334,6 +401,14 @@ export async function fetchGoogleNews(
   categoryId: string,
   rssUrl: string
 ): Promise<NewsArticle[]> {
+  // Delegate to multi-URL version
+  return fetchGoogleNewsMultiple(categoryId, [rssUrl]);
+}
+
+export async function fetchGoogleNewsMultiple(
+  categoryId: string,
+  rssUrls: string[]
+): Promise<NewsArticle[]> {
   const cacheKey = CACHE_KEY_PREFIX + categoryId;
 
   // Return cached data if fresh
@@ -345,23 +420,35 @@ export async function fetchGoogleNews(
     }
   } catch {}
 
-  // Fetch RSS
-  const res = await fetch(rssUrl, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Linux; Android 14) SamacharNow/1.0',
-      Accept: 'application/rss+xml, text/xml, */*',
-    },
-  });
+  // Fetch from all RSS feeds in parallel
+  const xmlResults = await Promise.allSettled(
+    rssUrls.map(url =>
+      fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) SamacharNow/1.0',
+          Accept: 'application/rss+xml, text/xml, */*',
+        },
+      }).then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.text();
+      })
+    )
+  );
 
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const xml = await res.text();
+  // Collect all valid results, skip failed feeds
+  const allRawItems: RawItem[] = [];
+  for (const result of xmlResults) {
+    if (result.status === 'fulfilled') {
+      const items = parseRSSItems(result.value).filter(isQualityArticle);
+      allRawItems.push(...items);
+    }
+    // Silently skip failed feeds — continue with others
+  }
 
   // Parse all items, then apply quality pipeline before capping at 25.
   // Fetching more and filtering ensures we still get a full feed after removals.
   const rawItems = limitPerSource(
-    deduplicateByTitle(
-      parseRSSItems(xml).filter(isQualityArticle)
-    ),
+    deduplicateByTitle(allRawItems),
     3   // max 3 articles from any single outlet
   ).slice(0, 25);
 

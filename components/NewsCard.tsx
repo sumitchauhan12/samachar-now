@@ -14,6 +14,7 @@ import * as Haptics from 'expo-haptics';
 import { Colors } from '../constants/colors';
 import { NewsArticle } from '../types/news';
 import { getCategoryById } from '../constants/categories';
+import { getSourceCredibility, formatCredibilityBadge } from '../constants/sourceRatings';
 import { timeAgoHindi } from '../services/newsService';
 import { useNewsStore } from '../store/newsStore';
 
@@ -141,10 +142,14 @@ export default function NewsCard({ article, index, total }: Props) {
 
       {/* ── Text body ── */}
       <View style={styles.body}>
-        {/* Source + time */}
+        {/* Source + credibility + time */}
         <TouchableOpacity onPress={handleSource} activeOpacity={0.7} style={styles.metaRow}>
+          <Text style={styles.sourceLabel}>📰 स्रोत:</Text>
           <Text style={[styles.sourceText, { color: cat.color }]} numberOfLines={1}>
-            {article.source}
+            {' ' + article.source}
+          </Text>
+          <Text style={[styles.credibilityBadge, { color: cat.color }]}>
+            {' ' + formatCredibilityBadge(getSourceCredibility(article.source).credibility)}
           </Text>
           <Text style={styles.metaDot}>·</Text>
           <Text style={styles.timeText}>{timeAgoHindi(article.publishedAt)}</Text>
@@ -305,10 +310,21 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     flexWrap: 'wrap',
   },
+  sourceLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textMuted,
+    marginRight: 2,
+  },
   sourceText: {
     fontSize: 12,
     fontWeight: '700',
-    maxWidth: W * 0.55,
+    maxWidth: W * 0.45,
+  },
+  credibilityBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginLeft: 2,
   },
   sourceArrow: { fontSize: 11, fontWeight: '700' },
   metaDot: {

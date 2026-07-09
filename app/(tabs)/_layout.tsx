@@ -50,6 +50,15 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="about"
+        options={{
+          title: 'संपर्क',
+          tabBarIcon: ({ color, size }) => (
+            <TabIcon emoji="ℹ️" color={color} size={size} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

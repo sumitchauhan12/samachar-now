@@ -20,7 +20,7 @@ export interface Category {
   nameHindi: string;
   nameEnglish: string;
   icon: string;
-  rssUrl: string;
+  rssUrls: string[];  // Multiple feeds per category for better quality
   color: string;
   gradient: [string, string];
 }

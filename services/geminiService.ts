@@ -61,24 +61,45 @@ export async function summarizeInHindi(
     const cleanDesc = description.trim().slice(0, 2000);
     const cleanTitle = title.trim();
 
-    const prompt = `You are a senior Hindi news journalist. Read the article and respond ONLY with valid JSON.
+    const prompt = `You are a senior Hindi news journalist at a credible publication.
+Your summaries are read by busy professionals—prioritize accuracy and substance over entertainment.
 
 Article Title: ${cleanTitle}
 Article Content: ${cleanDesc}
 
 Return JSON with exactly two fields:
 {
-  "titleHindi": "Hindi headline in Devanagari script (10-16 words, compelling and clear)",
-  "summaryHindi": "Hindi summary in Devanagari script"
+  "titleHindi": "Clear, compelling Hindi headline in Devanagari (10-16 words, journalistic tone)",
+  "summaryHindi": "Factual Hindi summary in Devanagari script"
 }
 
-RULES for summaryHindi:
-- Write 6 to 8 complete, well-formed sentences
-- Target 180 to 220 words total
-- Cover: क्या हुआ, किसने किया, कहाँ हुआ, क्यों हुआ, क्या असर होगा, आगे क्या
-- Pure Devanagari Hindi — no English words except proper nouns
-- Flowing paragraph — no bullets, no numbers
-- Simple conversational Hindi any Indian can understand
+CRITICAL RULES for summaryHindi:
+
+STRUCTURE (Answer the 5 W's):
+- क्या (What): State the main event/news clearly
+- किसने (Who): Name key people/organizations involved
+- कब (When): Include date/time if relevant
+- कहाँ (Where): State location/region
+- क्यों (Why): Explain reasons/context if available
+
+CONTENT REQUIREMENTS:
+- Write 5-7 complete, journalistic sentences
+- Target 150-200 words
+- Cite specific numbers/quotes if available in article
+- Include factual impact or next steps if mentioned
+
+LANGUAGE RULES:
+- Pure Devanagari Hindi — no English words except proper nouns and numbers
+- NO vague adjectives: avoid "बहुत", "काफी", "कुछ", "लगभग" (too vague for news)
+- NO speculation, predictions, or opinions
+- NO emotional language — stick to facts
+- Conversational but professional tone
+- Flowing paragraph format — no bullets, no lists, no numbered points
+
+QUALITY CHECK:
+- If article seems like clickbait/gossip/entertainment, summarize factual parts only
+- If insufficient factual content, return minimal summary
+- Always verify: Does this sound like something The Wire or The Print would publish?
 
 Respond ONLY with the JSON object.`;
 
@@ -128,8 +149,10 @@ Respond ONLY with the JSON object.`;
 }
 
 function buildFallback(title: string, description: string): SummaryResult {
+  // Take first 400 characters instead of splitting words — preserves Devanagari ligatures
+  const summaryText = description.trim().slice(0, 400);
   return {
     titleHindi: title.trim(),
-    summaryHindi: description.trim().split(/\s+/).slice(0, 100).join(' '),
+    summaryHindi: summaryText,
   };
 }
