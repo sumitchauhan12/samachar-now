@@ -1,0 +1,50 @@
+# Full release pipeline, runs on Expo's servers:
+#   test build (APK) ─► Maestro E2E on an Android emulator ─┐
+#   production build (AAB) ─────────────────────────────────┴─► submit to Google Play (closed testing)
+#
+# Start it by pushing a tag:   git tag v1.1.0 && git push origin v1.1.0
+# or manually:                 npx eas-cli workflow:run .eas/workflows/release.yml
+# Nothing is submitted unless every Maestro flow passes.
+name: Release Android
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: {}
+
+jobs:
+  build_e2e:
+    name: Build test APK
+    type: build
+    environment: production
+    params:
+      platform: android
+      profile: e2e
+
+  e2e_tests:
+    name: Maestro E2E (Android emulator)
+    type: maestro
+    needs: [build_e2e]
+    environment: production
+    runs_on: linux-large-nested-virtualization
+    params:
+      build_id: ${{ needs.build_e2e.outputs.build_id }}
+      flow_path: ['./.maestro']
+      retries: 1
+      record_screen: true
+
+  build_production:
+    name: Build Play Store bundle
+    type: build
+    environment: production
+    params:
+      platform: android
+      profile: production
+
+  submit_play:
+    name: Submit to Google Play (closed testing)
+    type: submit
+    needs: [build_production, e2e_tests]
+    params:
+      build_id: ${{ needs.build_production.outputs.build_id }}
+      profile: production

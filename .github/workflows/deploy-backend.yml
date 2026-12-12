@@ -1,0 +1,49 @@
+# Deploys backend/ to Vercel when it changes on main, then runs one news refresh
+# and fails if the feed is not healthy afterwards.
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/deploy-backend.yml']
+  workflow_dispatch:
+
+concurrency: deploy-backend
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_ORG_ID: team_vYNERflq3T4gZmNlDaaah96G
+      VERCEL_PROJECT_ID: prj_fu8gSwFFRp9UALtfnXMQ36uymW8C
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Run one news refresh on the new deployment
+        run: |
+          curl -s -X POST "${{ secrets.BACKEND_URL }}/api/cron/refresh" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            --max-time 310 | tee refresh.json
+          echo
+          jq -e '.published >= 1' refresh.json > /dev/null || {
+            echo "::error::Refresh published nothing — check feedStatus / rejected in refresh.json"
+            exit 1
+          }
+
+      - name: Health check
+        run: curl -sf "${{ secrets.BACKEND_URL }}/api/health"

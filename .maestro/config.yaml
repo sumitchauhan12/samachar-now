@@ -1,0 +1,14 @@
+# Maestro workspace config: runs every top-level flow; subflows/ are only used via runFlow.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-launch-feed
+    - 02-swipe-feed
+    - 03-categories
+    - 04-bookmarks
+    - 05-font-size
+    - 06-share-report
+    - 07-about-terms
+    - 08-offline

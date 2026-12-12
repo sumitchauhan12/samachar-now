@@ -1,0 +1,62 @@
+# Releasing SamacharGram
+
+## How it works
+
+| What | Where it runs | Trigger |
+|---|---|---|
+| Typecheck, bundle, backend tests, guardrail tests | GitHub Actions — `ci.yml` | every push / PR |
+| Deploy backend → run one refresh → health check | GitHub Actions — `deploy-backend.yml` | push to `main` touching `backend/` |
+| News refresh every 30 min + freshness alarm (re-enables itself so GitHub can't switch it off again) | GitHub Actions — `refresh-news.yml` | schedule |
+| Build test APK → Maestro E2E on emulator → build AAB → submit to Play **closed testing** | EAS Workflows — `.eas/workflows/release.yml` | push a tag `v*` |
+| Re-run all E2E flows, no release | EAS Workflows — `.eas/workflows/e2e-check.yml` | manual |
+
+Nothing reaches Play unless every Maestro flow in `.maestro/` passes.
+
+## Ship a release
+
+```bash
+# bump "version" in app.json (versionCode is auto-incremented by EAS)
+git commit -am "release: v1.2.0"
+git tag v1.2.0
+git push origin main --tags
+```
+
+Watch it at https://expo.dev/accounts/sumitrajsinghchauhan/projects/samachar-now/workflows
+
+## One-time setup (owner only — needs your logins)
+
+1. **Expo ↔ GitHub**: expo.dev → project → Settings → GitHub → connect `sumitchauhan12/samachar-now`
+   (lets tag pushes start the EAS workflow).
+2. **Play upload key for EAS**: Google Cloud console → create a service account →
+   Play Console → Users and permissions → invite its email with *Release to testing tracks* +
+   *Release apps to production* for SamacharGram → download its JSON key →
+   expo.dev → project → Credentials → Android → *Google Service Account Key for Play Store submissions* → upload.
+   Never commit the JSON.
+3. **GitHub repo secrets** (Settings → Secrets → Actions):
+   - `VERCEL_TOKEN` — vercel.com → Account settings → Tokens
+   - `BACKEND_URL` = `https://backend-one-indol-18.vercel.app` (already set)
+   - `CRON_SECRET` (already set; must match the Vercel env var)
+4. Optional: in Vercel set `GROQ_MODEL=llama-3.3-70b-versatile` for better Hindi if your Groq limits allow.
+
+## Getting to Production (new personal Play account rule)
+
+Production access needs a closed test with **≥12 testers opted in for 14 days in a row**.
+1. Play Console → Testing → Closed testing (Alpha) → Testers → add a Google Group or email list with 12+ real people.
+2. Send them the opt-in link; each must accept *and* install from Play.
+3. Keep them opted in for 14 days, push at least one update during that time, collect feedback.
+4. Dashboard → *Apply for production*.
+
+## Content guardrails (backend)
+
+Every summary must pass `backend/src/lib/guardrails.ts` before it is served:
+- written only from the real article text (≥250 chars) — never from a headline alone
+- 40–80 words, mostly Devanagari, no speculation or opinion words
+- every number in the summary appears in the source
+- not copied verbatim (≤50 % shared 6-word runs)
+- live blogs, digests, horoscopes, galleries, sponsored and promotional items are skipped
+- suicide stories get no method detail + Tele-MANAS 14416 line; no identification of
+  sexual-violence victims or minors; communal stories stick to official statements
+- users can report any summary; 3 reports hide it for everyone
+
+Only rows with `status = 'published'` are ever served. Rejections and reasons are stored
+(`status = 'rejected'`, `reject_reason`) and returned by each refresh run.

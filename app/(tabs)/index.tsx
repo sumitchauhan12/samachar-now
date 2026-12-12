@@ -17,12 +17,13 @@ import LoadingCard from '../../components/LoadingCard';
 import CategoryBar from '../../components/CategoryBar';
 import { Colors } from '../../constants/colors';
 import { NewsArticle } from '../../types/news';
+import { timeAgoHindi } from '../../services/newsService';
 
 const { height: H } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { articles, loading, error, refreshing, refreshNews, markSeen } = useNewsStore();
+  const { articles, loading, error, refreshing, refreshNews, markSeen, offline, offlineSavedAt } = useNewsStore();
   const listRef = useRef<FlatList>(null);
 
   const TAB_HEIGHT = 60;
@@ -79,6 +80,14 @@ export default function HomeScreen() {
       {/* Category filter bar */}
       <CategoryBar />
 
+      {offline && articles.length > 0 && (
+        <TouchableOpacity testID="offline-banner" style={styles.offlineBanner} onPress={refreshNews}>
+          <Text style={styles.offlineText}>
+            📴 ऑफ़लाइन — {offlineSavedAt ? timeAgoHindi(new Date(offlineSavedAt).toISOString()) : 'पहले'} की सहेजी खबरें। ताज़ा करने के लिए टैप करें।
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {/* News feed */}
       {loading && articles.length === 0 ? (
         <FlatList
@@ -92,6 +101,7 @@ export default function HomeScreen() {
         <ErrorView error={error} onRetry={refreshNews} />
       ) : (
         <FlatList
+          testID="news-feed"
           key="news"
           ref={listRef}
           data={articles}
@@ -131,10 +141,10 @@ export default function HomeScreen() {
 
 function ErrorView({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
-    <View style={styles.errorContainer}>
+    <View testID="feed-error" style={styles.errorContainer}>
       <Text style={styles.errorEmoji}>📡</Text>
       <Text style={styles.errorText}>{error}</Text>
-      <TouchableOpacity onPress={onRetry} style={styles.retryBtn}>
+      <TouchableOpacity testID="retry-btn" onPress={onRetry} style={styles.retryBtn}>
         <Text style={styles.retryText}>पुनः प्रयास करें</Text>
       </TouchableOpacity>
     </View>
@@ -177,6 +187,17 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 11,
     fontWeight: '800',
+  },
+
+  offlineBanner: {
+    backgroundColor: '#3F2A00',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+  },
+  offlineText: {
+    color: '#FCD34D',
+    fontSize: 12,
+    textAlign: 'center',
   },
 
   empty: {

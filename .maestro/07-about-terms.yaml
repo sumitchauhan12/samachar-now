@@ -1,0 +1,29 @@
+appId: com.samachar.now
+name: 07-about-terms
+---
+# Play News policy: contact, sources, privacy, terms all reachable in-app
+- launchApp
+- tapOn:
+    id: "tab-about"
+- assertVisible:
+    id: "about-email"
+- assertVisible: ".*sumitrajsinghchauhan@gmail.com.*"
+- assertVisible: "समाचार स्रोत"
+- scrollUntilVisible:
+    element:
+      id: "about-terms"
+    direction: DOWN
+- assertVisible:
+    id: "about-privacy"
+- tapOn:
+    id: "about-terms"
+- assertVisible:
+    id: "terms-screen"
+- assertVisible: "सेवा की शर्तें"
+- tapOn:
+    id: "terms-back"
+- assertVisible:
+    id: "about-terms"
+- scrollUntilVisible:
+    element: "AI सारांश के बारे में"
+    direction: DOWN

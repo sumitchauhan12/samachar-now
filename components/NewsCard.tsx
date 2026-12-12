@@ -1,45 +1,23 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Dimensions,
-  TouchableOpacity,
-  Linking,
-  Share,
-  ActivityIndicator,
+  View, Text, StyleSheet, TouchableOpacity, Linking, Share, Image, Alert,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../constants/colors';
 import { NewsArticle } from '../types/news';
 import { getCategoryById } from '../constants/categories';
-import { getSourceCredibility, formatCredibilityBadge } from '../constants/sourceRatings';
 import { timeAgoHindi } from '../services/newsService';
 import { useNewsStore } from '../store/newsStore';
 
-const { width: W } = Dimensions.get('window');
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.samachar.now';
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  all: '📰', india: '🇮🇳', world: '🌍', sports: '🏆',
-  entertainment: '🎬', tech: '💻', business: '📈', health: '❤️',
-  uttarakhand: '🏔️',
-};
-
-const CARD_BG: Record<string, string> = {
-  all: '#100800', india: '#100800', world: '#00090F',
-  sports: '#000F05', entertainment: '#0A0010', tech: '#000F0F',
-  business: '#0F0C00', health: '#0F0000',
-  uttarakhand: '#001A10',
-};
-
-// Font size scales: headline size, headline lineHeight, summary size, summary lineHeight
+// headline size / lineHeight, summary size / lineHeight
 const FONT_SIZES = {
-  normal: { hl: 26, hlLh: 38, sm: 19, smLh: 33 },
-  large:  { hl: 29, hlLh: 42, sm: 22, smLh: 37 },
-  xlarge: { hl: 32, hlLh: 46, sm: 25, smLh: 41 },
+  normal: { hl: 21, hlLh: 31, sm: 17, smLh: 28 },
+  large:  { hl: 23, hlLh: 34, sm: 19, smLh: 31 },
+  xlarge: { hl: 25, hlLh: 37, sm: 21, smLh: 34 },
 };
-
 
 interface Props {
   article: NewsArticle;
@@ -49,138 +27,140 @@ interface Props {
 
 function sourceDomain(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, ''); }
-  catch { return url.slice(0, 40); }
+  catch { return ''; }
 }
 
+const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+
 export default function NewsCard({ article, index, total }: Props) {
-  const { toggleBookmark, fontScale, setFontScale } = useNewsStore();
+  const { toggleBookmark, fontScale, setFontScale, report } = useNewsStore();
   const cat = getCategoryById(article.category);
   const fs = FONT_SIZES[fontScale];
-  const isNew = article.isNew ?? false;
+  const [imageFailed, setImageFailed] = useState(false);
+  const showImage = !!article.imageUrl && !imageFailed;
 
-  const displayTitle   = article.titleHindi   || article.title;
-  const displaySummary = article.summaryHindi  || article.description;
+  const shareText =
+    `*${article.titleHindi}*\n\n${article.summaryHindi}\n\n` +
+    `स्रोत: ${article.source}\n${article.url}\n\n📰 समाचारग्राम ऐप: ${PLAY_STORE_URL}`;
 
-  const handleSource = useCallback(() => {
-    if (article.url) Linking.openURL(article.url);
+  const openSource = useCallback(() => {
+    if (article.url) Linking.openURL(article.url).catch(() => {});
   }, [article.url]);
 
-  const handleBookmark = useCallback(async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const onBookmark = useCallback(() => {
+    tap();
     toggleBookmark(article);
   }, [article, toggleBookmark]);
 
-  const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.samachar.now';
-  const shareText = `*${displayTitle}*\n\n📰 समाचारग्राम पर पढ़ें:\n${PLAY_STORE_URL}`;
+  const onShare = useCallback(() => {
+    tap();
+    Share.share({ message: shareText, title: article.titleHindi }).catch(() => {});
+  }, [shareText, article.titleHindi]);
 
-  const handleShare = useCallback(async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Share.share({ message: shareText, title: displayTitle });
-  }, [shareText, displayTitle]);
-
-  const handleWhatsApp = useCallback(async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const onWhatsApp = useCallback(async () => {
+    tap();
     const url = `whatsapp://send?text=${encodeURIComponent(shareText)}`;
-    const canOpen = await Linking.canOpenURL(url);
-    if (canOpen) {
-      Linking.openURL(url);
-    } else {
-      Share.share({ message: shareText, title: displayTitle });
-    }
-  }, [shareText, displayTitle]);
+    try {
+      if (await Linking.canOpenURL(url)) return void Linking.openURL(url);
+    } catch {}
+    Share.share({ message: shareText, title: article.titleHindi }).catch(() => {});
+  }, [shareText, article.titleHindi]);
 
-  const shrinkFont = useCallback(() => {
-    if (fontScale === 'xlarge') setFontScale('large');
-    else if (fontScale === 'large') setFontScale('normal');
-  }, [fontScale, setFontScale]);
+  const onReport = useCallback(() => {
+    const send = async (reason: 'wrong_info' | 'offensive') => {
+      await report(article, reason);
+      Alert.alert('धन्यवाद', 'आपकी रिपोर्ट मिल गई है। यह खबर अब आपको नहीं दिखेगी और हम इसकी जांच करेंगे।');
+    };
+    Alert.alert(
+      'इस सारांश में क्या गलत है?',
+      'यह सारांश AI की मदद से बनाया गया है। गलती बताने से हमें इसे सुधारने में मदद मिलती है।',
+      [
+        { text: 'गलत जानकारी', onPress: () => send('wrong_info') },
+        { text: 'आपत्तिजनक', onPress: () => send('offensive') },
+        { text: 'रद्द करें', style: 'cancel' },
+      ]
+    );
+  }, [article, report]);
 
-  const growFont = useCallback(() => {
-    if (fontScale === 'normal') setFontScale('large');
-    else if (fontScale === 'large') setFontScale('xlarge');
-  }, [fontScale, setFontScale]);
+  const shrinkFont = () => setFontScale(fontScale === 'xlarge' ? 'large' : 'normal');
+  const growFont = () => setFontScale(fontScale === 'normal' ? 'large' : 'xlarge');
 
   return (
-    <View style={[styles.card, { backgroundColor: CARD_BG[article.category] ?? '#100800' }]}>
-
-      {/* ── Top bar ── */}
-      <View style={styles.topBar}>
-        <View style={styles.topLeft}>
-          <Text style={styles.emoji}>{CATEGORY_EMOJI[article.category] ?? '📰'}</Text>
-          <View style={[styles.categoryChip, { backgroundColor: cat.color + '22', borderColor: cat.color + '55' }]}>
-            <Text style={[styles.categoryText, { color: cat.color }]}>{cat.nameHindi}</Text>
-          </View>
-          {isNew && (
-            <View style={styles.newBadge}>
-              <Text style={styles.newBadgeText}>नया</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Font size controls + counter */}
-        <View style={styles.topRight}>
-          <TouchableOpacity
-            onPress={shrinkFont}
-            style={[styles.fontBtn, fontScale === 'normal' && styles.fontBtnDisabled]}
-            disabled={fontScale === 'normal'}
-            activeOpacity={0.6}
-          >
-            <Text style={[styles.fontBtnText, fontScale === 'normal' && styles.fontBtnTextDisabled]}>A−</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.counter}>{index + 1}/{total}</Text>
-
-          <TouchableOpacity
-            onPress={growFont}
-            style={[styles.fontBtn, fontScale === 'xlarge' && styles.fontBtnDisabled]}
-            disabled={fontScale === 'xlarge'}
-            activeOpacity={0.6}
-          >
-            <Text style={[styles.fontBtnTextLg, fontScale === 'xlarge' && styles.fontBtnTextDisabled]}>A+</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* ── Text body ── */}
-      <View style={styles.body}>
-        {/* Source + credibility + time */}
-        <TouchableOpacity onPress={handleSource} activeOpacity={0.7} style={styles.metaRow}>
-          <Text style={styles.sourceLabel}>📰 स्रोत:</Text>
-          <Text style={[styles.sourceText, { color: cat.color }]} numberOfLines={1}>
-            {' ' + article.source}
-          </Text>
-          <Text style={[styles.credibilityBadge, { color: cat.color }]}>
-            {' ' + formatCredibilityBadge(getSourceCredibility(article.source).credibility)}
-          </Text>
-          <Text style={styles.metaDot}>·</Text>
-          <Text style={styles.timeText}>{timeAgoHindi(article.publishedAt)}</Text>
-          <Text style={[styles.sourceArrow, { color: cat.color }]}>  ↗</Text>
-        </TouchableOpacity>
-
-        {/* Headline */}
-        <Text style={[styles.headline, { fontSize: fs.hl, lineHeight: fs.hlLh }]}>
-          {displayTitle}
-        </Text>
-
-        {/* Accent divider */}
-        <View style={[styles.divider, { backgroundColor: cat.color }]} />
-
-        {/* Summary */}
-        {article.summaryLoading ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator color={cat.color} size="small" />
-            <Text style={styles.loadingText}>  हिंदी सारांश तैयार हो रहा है…</Text>
-          </View>
+    <View testID={`news-card-${index}`} style={styles.card}>
+      {/* ── Image header ── */}
+      <View style={[styles.imageBox, { backgroundColor: cat.color + '22' }]}>
+        {showImage ? (
+          <Image
+            source={{ uri: article.imageUrl }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
+            accessibilityIgnoresInvertColors
+          />
         ) : (
-          <Text style={[styles.summary, { fontSize: fs.sm, lineHeight: fs.smLh }]}>
-            {displaySummary}
-          </Text>
+          <Text style={styles.placeholderEmoji}>{cat.emoji}</Text>
         )}
+        <View style={styles.imageShade} />
+
+        <View style={styles.overlayTop}>
+          <View style={styles.overlayLeft}>
+            <View style={[styles.categoryChip, { backgroundColor: cat.color }]}>
+              <Text style={styles.categoryText}>{cat.nameHindi}</Text>
+            </View>
+            {article.isNew && (
+              <View style={styles.newBadge}>
+                <Text style={styles.newBadgeText}>नया</Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.overlayRight}>
+            <TouchableOpacity
+              testID={`font-shrink-${index}`}
+              onPress={shrinkFont}
+              disabled={fontScale === 'normal'}
+              style={[styles.fontBtn, fontScale === 'normal' && styles.disabled]}
+              accessibilityLabel="अक्षर छोटे करें"
+            >
+              <Text style={styles.fontBtnText}>A−</Text>
+            </TouchableOpacity>
+            <Text testID={`card-counter-${index}`} style={styles.counter}>{index + 1}/{total}</Text>
+            <TouchableOpacity
+              testID={`font-grow-${index}`}
+              onPress={growFont}
+              disabled={fontScale === 'xlarge'}
+              style={[styles.fontBtn, fontScale === 'xlarge' && styles.disabled]}
+              accessibilityLabel="अक्षर बड़े करें"
+            >
+              <Text style={styles.fontBtnText}>A+</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
 
-      {/* ── Read full article link ── */}
+      {/* ── Text ── */}
+      <View style={styles.body}>
+        <Text testID={`headline-${index}`} style={[styles.headline, { fontSize: fs.hl, lineHeight: fs.hlLh }]}>
+          {article.titleHindi}
+        </Text>
+        <Text style={[styles.summary, { fontSize: fs.sm, lineHeight: fs.smLh }]}>
+          {article.summaryHindi}
+        </Text>
+        <View style={styles.metaRow}>
+          <View style={styles.aiTag}>
+            <Text style={styles.aiTagText}>AI सारांश</Text>
+          </View>
+          <Text style={styles.meta} numberOfLines={1}>
+            स्रोत: <Text style={{ color: cat.color, fontWeight: '700' }}>{article.source}</Text>
+            {'  ·  '}{timeAgoHindi(article.publishedAt)}
+          </Text>
+        </View>
+      </View>
+
+      {/* ── Read the original ── */}
       <TouchableOpacity
-        onPress={handleSource}
-        style={[styles.readFullRow, { borderTopColor: cat.color + '44' }]}
+        testID={`read-full-${index}`}
+        onPress={openSource}
+        style={[styles.readFull, { borderTopColor: cat.color + '55' }]}
         activeOpacity={0.75}
       >
         <Text style={styles.readFullLabel}>पूरी खबर पढ़ें  →  </Text>
@@ -189,225 +169,94 @@ export default function NewsCard({ article, index, total }: Props) {
         </Text>
       </TouchableOpacity>
 
-      {/* ── Action bar ── */}
-      <View style={[styles.actionBar, { borderTopColor: cat.color + '22' }]}>
-        <TouchableOpacity onPress={handleBookmark} style={styles.iconBtn} activeOpacity={0.7}>
-          <Text style={[styles.iconLabel, article.isBookmarked && { color: cat.color }]}>
-            {article.isBookmarked ? '★' : '☆'}
-          </Text>
-          <Text style={styles.iconCaption}>सहेजें</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={handleWhatsApp} style={styles.iconBtn} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="whatsapp" size={22} color="#25D366" />
-          <Text style={styles.iconCaption}>व्हाट्सएप</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={handleShare} style={styles.iconBtn} activeOpacity={0.7}>
-          <Text style={styles.iconLabel}>⇧</Text>
-          <Text style={styles.iconCaption}>शेयर</Text>
-        </TouchableOpacity>
+      {/* ── Actions ── */}
+      <View style={styles.actionBar}>
+        <Action testID={`bookmark-btn-${index}`} onPress={onBookmark} label="सहेजें">
+          <MaterialCommunityIcons
+            name={article.isBookmarked ? 'bookmark' : 'bookmark-outline'}
+            size={21}
+            color={article.isBookmarked ? cat.color : Colors.textSecondary}
+          />
+        </Action>
+        <Action testID={`whatsapp-btn-${index}`} onPress={onWhatsApp} label="व्हाट्सएप">
+          <MaterialCommunityIcons name="whatsapp" size={21} color="#25D366" />
+        </Action>
+        <Action testID={`share-btn-${index}`} onPress={onShare} label="शेयर">
+          <MaterialCommunityIcons name="share-variant-outline" size={20} color={Colors.textSecondary} />
+        </Action>
+        <Action testID={`report-btn-${index}`} onPress={onReport} label="रिपोर्ट">
+          <MaterialCommunityIcons name="flag-outline" size={20} color={Colors.textSecondary} />
+        </Action>
       </View>
     </View>
   );
 }
 
+function Action({
+  testID, onPress, label, children,
+}: { testID: string; onPress: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <TouchableOpacity
+      testID={testID}
+      onPress={onPress}
+      style={styles.iconBtn}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      {children}
+      <Text style={styles.iconCaption}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    width: W,
-    flexDirection: 'column',
-  },
+  card: { flex: 1, backgroundColor: Colors.background },
 
-  // Top bar
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 8,
+  imageBox: { height: '34%', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  placeholderEmoji: { fontSize: 64, opacity: 0.6 },
+  imageShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.18)' },
+  overlayTop: {
+    position: 'absolute', top: 10, left: 12, right: 12,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
-  topLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  overlayLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  overlayRight: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 14, paddingHorizontal: 4, paddingVertical: 2,
   },
-  emoji: { fontSize: 18 },
-  categoryChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  categoryText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
+  categoryChip: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
+  categoryText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  newBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: '#D97706' },
+  newBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  fontBtn: { paddingHorizontal: 7, paddingVertical: 3 },
+  fontBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  disabled: { opacity: 0.35 },
+  counter: { color: '#ddd', fontSize: 11, minWidth: 34, textAlign: 'center' },
 
-  // Top right: A− counter A+
-  topRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  body: { flex: 1, paddingHorizontal: 18, paddingTop: 14, overflow: 'hidden' },
+  headline: { color: Colors.text, fontWeight: '800', marginBottom: 10 },
+  summary: { color: '#D8D8E2', fontWeight: '400' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+  aiTag: {
+    borderWidth: 1, borderColor: Colors.border, borderRadius: 6,
+    paddingHorizontal: 6, paddingVertical: 1,
   },
-  counter: {
-    color: Colors.textMuted,
-    fontSize: 12,
-    fontWeight: '500',
-    minWidth: 36,
-    textAlign: 'center',
-  },
-  fontBtn: {
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-  },
-  fontBtnDisabled: {
-    opacity: 0.3,
-  },
-  fontBtnText: {
-    color: Colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  fontBtnTextLg: {
-    color: Colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  fontBtnTextDisabled: {
-    color: Colors.textMuted,
-  },
+  aiTagText: { color: Colors.textMuted, fontSize: 10, fontWeight: '700' },
+  meta: { flex: 1, color: Colors.textMuted, fontSize: 12 },
 
-  newBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 20,
-    backgroundColor: '#D97706',
+  readFull: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 18, paddingVertical: 10,
+    borderTopWidth: 1, backgroundColor: Colors.surface,
   },
-  newBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
+  readFullLabel: { color: Colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  readFullDomain: { fontSize: 13, fontWeight: '700', flexShrink: 1, textDecorationLine: 'underline' },
 
-  // Body
-  body: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 2,
-    overflow: 'hidden',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-    flexWrap: 'wrap',
-  },
-  sourceLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.textMuted,
-    marginRight: 2,
-  },
-  sourceText: {
-    fontSize: 12,
-    fontWeight: '700',
-    maxWidth: W * 0.45,
-  },
-  credibilityBadge: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginLeft: 2,
-  },
-  sourceArrow: { fontSize: 11, fontWeight: '700' },
-  metaDot: {
-    color: Colors.textMuted,
-    marginHorizontal: 5,
-    fontSize: 13,
-  },
-  timeText: { color: Colors.textMuted, fontSize: 12 },
-
-  headline: {
-    color: Colors.text,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    marginBottom: 12,
-  },
-  divider: {
-    height: 2,
-    width: 32,
-    borderRadius: 2,
-    marginBottom: 14,
-  },
-
-  summary: {
-    color: '#D8D8E2',
-    fontWeight: '400',
-    letterSpacing: 0.15,
-  },
-
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  loadingText: {
-    color: Colors.textMuted,
-    fontSize: 13,
-    fontStyle: 'italic',
-  },
-
-  // Read full article strip
-  readFullRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-  },
-  readFullLabel: {
-    color: Colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  readFullDomain: {
-    fontSize: 13,
-    fontWeight: '700',
-    flexShrink: 1,
-    textDecorationLine: 'underline',
-  },
-
-  // Action bar
   actionBar: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderTopWidth: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+    borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface,
   },
-  iconBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 6,
-  },
-  iconLabel: {
-    fontSize: 18,
-    color: Colors.textSecondary,
-  },
-  iconCaption: {
-    fontSize: 10,
-    color: Colors.textMuted,
-    marginTop: 1,
-    fontWeight: '500',
-  },
+  iconBtn: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 4 },
+  iconCaption: { fontSize: 10, color: Colors.textMuted, marginTop: 2, fontWeight: '500' },
 });

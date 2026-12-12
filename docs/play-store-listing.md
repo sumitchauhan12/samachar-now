@@ -1,98 +1,57 @@
-# Google Play Store Listing — समाचार नाउ
+# Google Play store listing — SamacharGram
 
-## App Title (30 chars max)
+Rules this text follows (Play Metadata + Misrepresentation policy):
+- Describes only features the app really has (no videos, infographics, personalisation, Instagram Stories — the old listing claimed all of these).
+- No other brands' names (no Google, Instagram, Inshorts, WhatsApp-endorsement implications) and no "सबसे तेज़ / सबसे सटीक" superlatives.
+- Says plainly that summaries are AI-written and links to the original publisher.
+
+## App name (max 30)
 ```
-समाचार नाउ - हिंदी न्यूज़
-```
-
-## Short Description (80 chars max)
-```
-Google से ताज़ा हिंदी समाचार — 60 शब्दों में, AI-सारांश के साथ
-```
-
-## Full Description (4000 chars max)
-```
-समाचार नाउ — भारत की सबसे तेज़ हिंदी न्यूज़ ऐप!
-
-📰 हर खबर, सिर्फ 60 शब्दों में
-AI की मदद से हर समाचार को सटीक 60-शब्दी हिंदी सारांश में पेश किया जाता है। पढ़ने में आसान, समझने में सरल।
-
-🔄 Google से सीधे ताज़ा खबरें
-Google News RSS की मदद से सबसे ताज़ा और विश्वसनीय समाचार — हर 30 मिनट में अपडेट।
-
-📂 8 श्रेणियाँ
-• 🇮🇳 देश — भारत की बड़ी खबरें
-• 🌍 दुनिया — अंतरराष्ट्रीय समाचार
-• 🏆 खेल — क्रिकेट, फुटबॉल और अधिक
-• 🎬 मनोरंजन — बॉलीवुड और टीवी
-• 💻 तकनीक — नई टेक्नोलॉजी
-• 📈 व्यापार — शेयर बाज़ार और अर्थव्यवस्था
-• ❤️ स्वास्थ्य — सेहत की जानकारी
-• 🌐 दुनिया — वैश्विक खबरें
-
-👆 स्वाइप करें, पढ़ें, शेयर करें
-Inshorts जैसा अनुभव — ऊपर-नीचे स्वाइप करके अगली खबर पढ़ें।
-
-🔖 बाद के लिए सहेजें
-पसंदीदा खबरें बुकमार्क करें और इंटरनेट के बिना भी पढ़ें।
-
-📤 WhatsApp पर शेयर करें
-एक क्लिक में दोस्तों और परिवार के साथ खबर शेयर करें।
-
-🌙 डार्क मोड
-आँखों के लिए आरामदायक AMOLED डार्क थीम।
-
-⚡ बिना विज्ञापन के
-कोई विज्ञापन नहीं, कोई परेशानी नहीं — सिर्फ समाचार।
-
----
-समाचार नाउ बनाया गया है उन लोगों के लिए जो कम समय में ज़्यादा जानना चाहते हैं।
+SamacharGram - हिंदी खबरें
 ```
 
-## Category
+## Short description (max 80)
 ```
-News & Magazines
-```
-
-## Content Rating
-```
-Everyone (PEGI 3 / Everyone)
-- No violence
-- No adult content
-- News aggregator
+ताज़ा हिंदी खबरें 60 शब्दों में, हर खबर के मूल स्रोत के लिंक के साथ
 ```
 
-## Tags / Keywords
+## Full description (max 4000)
 ```
-hindi news, hindi samachar, news in hindi, breaking news hindi,
-india news hindi, samachar, news app, short news, 60 words news
+SamacharGram पर दिन भर की ज़रूरी खबरें छोटे हिंदी कार्ड में पढ़ें — हर खबर करीब 60 शब्दों में। ऊपर स्वाइप करें और अगली खबर पर जाएँ।
+
+📰 हर खबर का स्रोत साफ़
+हर कार्ड पर मूल प्रकाशक का नाम (जैसे अमर उजाला, BBC हिंदी) और प्रकाशन का समय दिखता है। "पूरी खबर पढ़ें" दबाकर आप प्रकाशक की वेबसाइट पर पूरा लेख पढ़ सकते हैं।
+
+🤖 AI सारांश, जांच के साथ
+सारांश AI की मदद से केवल मूल लेख के आधार पर लिखे जाते हैं। हर सारांश प्रकाशित होने से पहले स्वचालित जांच से गुज़रता है — जैसे हर संख्या मूल लेख से मेल खाए और उसमें कोई अनुमान या राय न हो। कोई गलती दिखे तो खबर पर "रिपोर्ट" बटन दबाएँ; रिपोर्ट की गई खबर हटा दी जाती है।
+
+🗂️ 9 श्रेणियाँ
+सभी · देश · दुनिया · खेल · मनोरंजन · तकनीक · व्यापार · स्वास्थ्य · उत्तराखंड
+
+🔄 हर 30 मिनट में नई खबरें
+
+🔖 बुकमार्क — खबर सहेजें और बाद में पढ़ें
+📤 शेयर — किसी भी खबर को दोस्तों और परिवार के साथ शेयर करें
+🔠 अक्षर का आकार — पढ़ने में आसानी के लिए छोटा-बड़ा करें
+📴 ऑफ़लाइन — इंटरनेट न होने पर पिछली बार लोड हुई खबरें पढ़ें
+
+🔒 आपकी गोपनीयता
+कोई खाता नहीं, कोई लॉगिन नहीं, कोई विज्ञापन नहीं। हम आपकी कोई व्यक्तिगत जानकारी इकट्ठा नहीं करते। बुकमार्क आपके फ़ोन में ही रहते हैं।
+
+संपर्क: sumitrajsinghchauhan@gmail.com
+वेबसाइट: https://sumitchauhan12.github.io/samachar-now/
+गोपनीयता नीति: https://sumitchauhan12.github.io/samachar-now/privacy/
 ```
 
-## Privacy Policy URL
+## Release notes for v1.1.0 (hi-IN, max 500)
 ```
-https://YOUR_USERNAME.github.io/samachar-now/privacy/
+• नया कार्ड डिज़ाइन — तस्वीर के साथ 60 शब्दों की खबर
+• सारांश अब केवल मूल लेख के आधार पर, कड़ी जांच के बाद
+• हर खबर पर "रिपोर्ट" बटन
+• सेवा की शर्तें और गोपनीयता नीति ऐप में
+• इंटरनेट न होने पर पिछली खबरें पढ़ें
 ```
 
-## Contact Email
-```
-support@samachar-now.app   (or your personal email)
-```
-
-## Screenshots Needed (minimum 2, recommended 4-8)
-Capture these screens on an Android emulator at 1080×1920:
-1. Home screen — news card with Hindi headline
-2. Second card — different category
-3. Categories screen
-4. Bookmarks screen
-
-## Feature Graphic (1024×500 PNG)
-Design a banner with:
-- Background: #0A0A0A (dark)
-- App name: "समाचार नाउ" in orange (#FF6B00)
-- Tagline: "हिंदी में, 60 शब्दों में"
-- Sample news card mockup on the right
-
-## Pricing
-```
-Free
-```
+## Screenshots
+Retake after v1.1.0 is on a phone — the current ones show the old card (no image, star ratings).
+The Maestro run on EAS saves screenshots (01-feed, 02-swiped) you can start from.

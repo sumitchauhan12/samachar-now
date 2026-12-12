@@ -1,0 +1,49 @@
+appId: com.samachar.now
+name: 03-categories
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+# Category pill on the home screen
+- tapOn:
+    id: "category-pill-sports"
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- assertVisible: "खेल"
+# Category grid tab
+- tapOn:
+    id: "tab-categories"
+- assertVisible: "श्रेणियाँ"
+- tapOn:
+    id: "category-card-tech"
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- assertVisible: "तकनीक"
+# Every category loads without the error screen
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: india }
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: world }
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: entertainment }
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: business }
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: health }
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: uttarakhand }
+- runFlow:
+    file: subflows/check-category.yaml
+    env: { CAT: all }

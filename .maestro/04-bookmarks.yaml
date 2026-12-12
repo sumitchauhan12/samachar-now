@@ -1,0 +1,28 @@
+appId: com.samachar.now
+name: 04-bookmarks
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- tapOn:
+    id: "tab-bookmarks"
+- assertVisible: "कुछ नहीं सहेजा गया"
+- tapOn:
+    id: "tab-index"
+- tapOn:
+    id: "bookmark-btn-0"
+- tapOn:
+    id: "tab-bookmarks"
+- assertVisible: "1 सहेजे गए लेख"
+# Bookmarks survive an app restart
+- stopApp
+- launchApp
+- tapOn:
+    id: "tab-bookmarks"
+- assertVisible: "1 सहेजे गए लेख"
+- tapOn:
+    id: "bookmark-remove"
+- assertVisible: "कुछ नहीं सहेजा गया"

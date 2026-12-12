@@ -16,17 +16,6 @@ import { useNewsStore } from '../../store/newsStore';
 const { width: W } = Dimensions.get('window');
 const CARD_SIZE = (W - 48) / 2; // 2 columns, 12px padding + 24 gap
 
-const CATEGORY_EMOJIS: Record<string, string> = {
-  all: '📰',
-  india: '🇮🇳',
-  world: '🌍',
-  sports: '🏆',
-  entertainment: '🎬',
-  tech: '💻',
-  business: '📈',
-  health: '❤️',
-};
-
 export default function CategoriesScreen() {
   const insets = useSafeAreaInsets();
   const { setActiveCategory, activeCategory } = useNewsStore();
@@ -49,6 +38,7 @@ export default function CategoriesScreen() {
           return (
             <TouchableOpacity
               key={cat.id}
+              testID={`category-card-${cat.id}`}
               onPress={() => handleSelect(cat.id)}
               style={[
                 styles.card,
@@ -61,7 +51,7 @@ export default function CategoriesScreen() {
               ]}
               activeOpacity={0.75}
             >
-              <Text style={styles.cardEmoji}>{CATEGORY_EMOJIS[cat.id] || '📰'}</Text>
+              <Text style={styles.cardEmoji}>{cat.emoji}</Text>
               <Text style={[styles.cardNameHindi, isActive && { color: cat.color }]}>
                 {cat.nameHindi}
               </Text>
