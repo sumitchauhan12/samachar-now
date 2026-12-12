@@ -10,7 +10,16 @@ export const GROQ_DELAY_MS = Number(process.env.GROQ_DELAY_MS || 2000); // free 
 
 export type SummaryOutcome =
   | { ok: true; titleHindi: string; summaryHindi: string }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; retryAfterMs?: number };
+
+/** Groq 429 bodies say e.g. "Please try again in 7.36s" or "in 1m2.5s". */
+export function parseRetryAfterMs(body: string, header: string | null): number {
+  const h = Number(header);
+  if (Number.isFinite(h) && h > 0) return h * 1000;
+  const m = body.match(/try again in (?:(\d+)m)?([\d.]+)s/i);
+  if (m) return (Number(m[1] ?? 0) * 60 + Number(m[2])) * 1000;
+  return 10_000;
+}
 
 function buildPrompt(title: string, sourceText: string, s: Sensitivity): string {
   const extra: string[] = [];
@@ -29,7 +38,7 @@ function buildPrompt(title: string, sourceText: string, s: Sensitivity): string 
 
 नियम:
 1. शीर्षक: 8-14 शब्द, सीधा और तथ्यात्मक, कोई क्लिकबेट या विस्मयादिबोधक चिह्न नहीं।
-2. सारांश: 50-65 शब्द, 3-4 वाक्य। क्या हुआ, किसके साथ, कहाँ, कब — जो स्रोत में हो।
+2. सारांश: 50-65 शब्द (70 से ज़्यादा बिल्कुल नहीं), 3-4 वाक्य। क्या हुआ, किसके साथ, कहाँ, कब — जो स्रोत में हो।
 3. हर संख्या, तारीख, नाम और उद्धरण स्रोत से ही लें। जो स्रोत में नहीं है, वह न लिखें।
 4. आरोप को तथ्य की तरह न लिखें: "पुलिस के अनुसार", "आरोप है कि" जैसे शब्द रखें।
 5. "शायद", "हो सकता है", "माना जा रहा है" जैसे अनुमान वाले शब्द और अपनी राय न लिखें।
@@ -45,7 +54,7 @@ ${extra.map((e, i) => `${8 + i}. ${e}`).join('\n')}
 मूल शीर्षक: ${title.slice(0, 250)}
 
 स्रोत लेख:
-${sourceText.slice(0, 2500)}`;
+${sourceText.slice(0, 1800)}`;
 }
 
 export async function summarize(
@@ -65,15 +74,22 @@ export async function summarize(
         messages: [{ role: 'user', content: buildPrompt(title, sourceText, sensitivity) }],
         temperature: 0.2,
         // reasoning models spend tokens thinking before the JSON answer
-        max_tokens: IS_REASONING ? 2000 : 700,
+        max_tokens: IS_REASONING ? 1200 : 600,
         ...(IS_REASONING ? { reasoning_effort: 'low' } : {}),
         response_format: { type: 'json_object' },
       }),
       signal: AbortSignal.timeout(30000),
     });
     if (!res.ok) {
-      const detail = (await res.text().catch(() => '')).slice(0, 120);
-      return { ok: false, reason: `groq http ${res.status} ${detail}` };
+      const body = await res.text().catch(() => '');
+      if (res.status === 429) {
+        return {
+          ok: false,
+          reason: 'groq rate limited',
+          retryAfterMs: parseRetryAfterMs(body, res.headers.get('retry-after')),
+        };
+      }
+      return { ok: false, reason: `groq http ${res.status} ${body.slice(0, 120)}` };
     }
     const data = await res.json();
     const text: string = data?.choices?.[0]?.message?.content ?? '';

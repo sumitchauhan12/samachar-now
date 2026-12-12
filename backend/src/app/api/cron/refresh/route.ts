@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
     let published = 0;
     const rejected: Record<string, number> = {};
     let processed = 0;
+    let rateLimitedStop = false;
 
     for (let i = 0; i < candidates.length; i++) {
       if (Date.now() - started > TIME_BUDGET_MS) break;
@@ -117,7 +118,16 @@ export async function POST(req: NextRequest) {
         reason = 'thin source';
       } else {
         const sensitivity = detectSensitivity(`${a.title} ${sourceText}`);
-        const out = await summarize(a.title, sourceText, sensitivity);
+        let out = await summarize(a.title, sourceText, sensitivity);
+        // Rate limited: wait what Groq asks (max 20s) and retry once; if still
+        // limited, stop this run — unprocessed items are picked up next run.
+        if (!out.ok && out.retryAfterMs !== undefined) {
+          const wait = Math.min(out.retryAfterMs + 500, 20_000);
+          if (Date.now() - started + wait > TIME_BUDGET_MS) { rateLimitedStop = true; break; }
+          await sleep(wait);
+          out = await summarize(a.title, sourceText, sensitivity);
+          if (!out.ok && out.retryAfterMs !== undefined) { rateLimitedStop = true; break; }
+        }
         if (!out.ok) {
           reason = out.reason;
         } else {
@@ -170,6 +180,7 @@ export async function POST(req: NextRequest) {
       candidates: candidates.length,
       processed,
       published,
+      rateLimitedStop,
       rejected,
       prefiltered,
       feedStatus,

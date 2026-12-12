@@ -19,7 +19,7 @@ export const SUICIDE_HELPLINE_LINE =
 
 const SKIP_TITLE_PATTERNS: Array<[RegExp, string]> = [
   [/sponsored|advertorial|प्रायोजित|विज्ञापन/i, 'sponsored'],
-  [/\blive\b|लाइव|live updates|न्यूज अपडेट|मुख्य और ताजा समाचार|बड़ी खबरें|टॉप \d+ खबरें|पढ़ें \d+ /i, 'digest/live blog'],
+  [/^[^:]{0,30}अपडेट\s*:|\blive\b|लाइव|live updates|न्यूज अपडेट|मुख्य और ताजा समाचार|बड़ी खबरें|टॉप \d+ खबरें|पढ़ें \d+ /i, 'digest/live blog'],
   [/राशिफल|पंचांग|ज्योतिष|शुभ मुहूर्त|horoscope|अंक ज्योतिष|वास्तु/i, 'astrology'],
   [/\b(photos?|video|quiz|web ?story)\b|तस्वीरें|वीडियो देखें|फोटो गैलरी|देखिए वीडियो/i, 'media gallery'],
   [/सट्टा|लॉटरी रिजल्ट|lottery result|betting/i, 'gambling'],
