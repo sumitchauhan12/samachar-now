@@ -1,0 +1,22 @@
+appId: com.samachar.now
+name: 06-share-report
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+# System share sheet opens
+- tapOn:
+    id: "share-btn-0"
+- waitForAnimationToEnd
+- back
+# Report dialog opens (cancelled, so CI never files real reports)
+- tapOn:
+    id: "report-btn-0"
+- assertVisible: "इस सारांश में क्या गलत है?"
+- assertVisible: "गलत जानकारी"
+- assertVisible: "आपत्तिजनक"
+- tapOn: "रद्द करें"
+- assertVisible:
+    id: "news-card-0"

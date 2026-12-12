@@ -1,0 +1,31 @@
+# Vercel deploys backend/ itself on every push to main (Git integration,
+# root directory = backend). When Vercel reports a successful Production
+# deployment, run one news refresh against it and fail if the feed is unhealthy.
+name: Post-deploy check
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+jobs:
+  refresh-and-check:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run one news refresh on the new deployment
+        run: |
+          curl -s -X POST "${{ secrets.BACKEND_URL }}/api/cron/refresh" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            --max-time 310 | tee refresh.json
+          echo
+          jq -e '.published >= 1' refresh.json > /dev/null || {
+            echo "::error::Refresh published nothing — check feedStatus / rejected in refresh.json"
+            exit 1
+          }
+
+      - name: Health check
+        run: curl -sf "${{ secrets.BACKEND_URL }}/api/health"

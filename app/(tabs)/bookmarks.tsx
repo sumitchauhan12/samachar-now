@@ -51,6 +51,7 @@ export default function BookmarksScreen() {
 
         {/* Remove bookmark */}
         <TouchableOpacity
+          testID="bookmark-remove"
           onPress={() => toggleBookmark(item)}
           style={styles.removeBtn}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -65,7 +66,7 @@ export default function BookmarksScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={styles.title}>बुकमार्क</Text>
-        <Text style={styles.subtitle}>
+        <Text testID="bookmarks-count" style={styles.subtitle}>
           {bookmarkedArticles.length > 0
             ? `${bookmarkedArticles.length} सहेजे गए लेख`
             : 'कुछ नहीं सहेजा गया'}

@@ -27,6 +27,7 @@ export default function CategoryBar() {
           return (
             <TouchableOpacity
               key={cat.id}
+              testID={`category-pill-${cat.id}`}
               onPress={() => setActiveCategory(cat.id)}
               style={[
                 styles.pill,

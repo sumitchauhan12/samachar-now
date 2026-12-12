@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'release-*', 'release-automation']
+  pull_request:
+  workflow_call:
+
+jobs:
+  app:
+    name: App — typecheck + bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Bundle Android JS (catches import / runtime-config errors)
+        run: npx expo export --platform android --output-dir /tmp/export
+        env:
+          EXPO_OFFLINE: '1'
+          EXPO_PUBLIC_BACKEND_URL: https://backend-one-indol-18.vercel.app
+      - name: Validate Maestro flows are well-formed YAML
+        run: |
+          for f in .maestro/*.yaml; do
+            python3 -c "import sys,yaml; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" && echo "ok  $f"
+          done
+
+  backend:
+    name: Backend — tests + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit

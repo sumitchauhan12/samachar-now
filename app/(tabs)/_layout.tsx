@@ -26,6 +26,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          tabBarButtonTestID: 'tab-index',
           title: 'समाचारग्राम',
           tabBarIcon: ({ color, size }) => (
             <TabIcon emoji="📰" color={color} size={size} />
@@ -35,6 +36,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="categories"
         options={{
+          tabBarButtonTestID: 'tab-categories',
           title: 'श्रेणी',
           tabBarIcon: ({ color, size }) => (
             <TabIcon emoji="🗂️" color={color} size={size} />
@@ -44,6 +46,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="bookmarks"
         options={{
+          tabBarButtonTestID: 'tab-bookmarks',
           title: 'बुकमार्क',
           tabBarIcon: ({ color, size }) => (
             <TabIcon emoji="🔖" color={color} size={size} />
@@ -53,6 +56,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="about"
         options={{
+          tabBarButtonTestID: 'tab-about',
           title: 'संपर्क',
           tabBarIcon: ({ color, size }) => (
             <TabIcon emoji="ℹ️" color={color} size={size} />

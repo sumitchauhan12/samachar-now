@@ -1,0 +1,27 @@
+appId: com.samachar.now
+name: 05-font-size
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- tapOn:
+    id: "font-grow-0"
+- tapOn:
+    id: "font-grow-0"
+- assertVisible:
+    id: "headline-0"
+# Larger text survives a restart
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- tapOn:
+    id: "font-shrink-0"
+- tapOn:
+    id: "font-shrink-0"
+- assertVisible:
+    id: "headline-0"

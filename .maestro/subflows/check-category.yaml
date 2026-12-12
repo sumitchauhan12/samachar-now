@@ -1,0 +1,16 @@
+appId: com.samachar.now
+---
+- scrollUntilVisible:
+    element:
+      id: "category-pill-${CAT}"
+    direction: RIGHT
+    timeout: 10000
+    centerElement: false
+- tapOn:
+    id: "category-pill-${CAT}"
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- assertNotVisible:
+    id: "feed-error"

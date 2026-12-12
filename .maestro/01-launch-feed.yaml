@@ -1,0 +1,18 @@
+appId: com.samachar.now
+name: 01-launch-feed
+---
+# Cold start shows a real, grounded news card
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- assertVisible:
+    id: "headline-0"
+- assertVisible: "AI सारांश"
+- assertVisible: "पूरी खबर पढ़ें.*"
+- assertVisible: "स्रोत:.*"
+- assertNotVisible:
+    id: "feed-error"
+- takeScreenshot: 01-feed

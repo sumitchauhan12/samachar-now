@@ -1,0 +1,25 @@
+# Re-test every user flow on an emulator without releasing anything.
+# Run manually: npx eas-cli workflow:run .eas/workflows/e2e-check.yml
+name: E2E check (no release)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_e2e:
+    type: build
+    environment: production
+    params:
+      platform: android
+      profile: e2e
+
+  e2e_tests:
+    type: maestro
+    needs: [build_e2e]
+    environment: production
+    runs_on: linux-large-nested-virtualization
+    params:
+      build_id: ${{ needs.build_e2e.outputs.build_id }}
+      flow_path: ['./.maestro']
+      retries: 1
+      record_screen: true

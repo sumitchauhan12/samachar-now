@@ -1,14 +1,17 @@
 import { View, Text, TouchableOpacity, Linking, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
 
-const SOURCES = ['The Print', 'Scroll.in', 'The Wire', 'Hindustan Times', 'NDTV Hindi'];
+const PRIVACY_URL = 'https://sumitchauhan12.github.io/samachar-now/privacy/';
+
+const SOURCES = ['अमर उजाला (amarujala.com)', 'BBC हिंदी (bbc.com/hindi)'];
 
 export default function AboutScreen() {
   const router = useRouter();
   const openEmail = () => Linking.openURL('mailto:sumitrajsinghchauhan@gmail.com');
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView testID="about-screen" style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.appName}>समाचारग्राम</Text>
       <Text style={styles.tagline}>हिंदी में ताज़ा और विश्वसनीय खबरें</Text>
 
@@ -17,7 +20,7 @@ export default function AboutScreen() {
         <Text style={styles.body}>
           किसी भी सुझाव, शिकायत या प्रश्न के लिए हमसे ईमेल करें:
         </Text>
-        <TouchableOpacity onPress={openEmail} style={styles.emailBtn} activeOpacity={0.7}>
+        <TouchableOpacity testID="about-email" onPress={openEmail} style={styles.emailBtn} activeOpacity={0.7}>
           <Text style={styles.emailText}>📧 sumitrajsinghchauhan@gmail.com</Text>
         </TouchableOpacity>
       </View>
@@ -38,18 +41,31 @@ export default function AboutScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>नीति और शर्तें</Text>
         <View style={styles.linkRow}>
-          <TouchableOpacity 
+          <TouchableOpacity
+            testID="about-terms"
             style={styles.link}
-            onPress={() => {
-              // Navigate to terms screen
-              // For now, just show in About — terms.tsx available for future expansion
-            }}
+            onPress={() => router.push('/terms')}
+            activeOpacity={0.7}
           >
             <Text style={styles.linkText}>📋 सेवा की शर्तें पढ़ें</Text>
           </TouchableOpacity>
         </View>
-          <Text style={styles.body}>
-          हमारी गोपनीयता नीति देखने के लिए ऊपर "संपर्क करें" में ईमेल करें।
+        <View style={styles.linkRow}>
+          <TouchableOpacity
+            testID="about-privacy"
+            style={styles.link}
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.linkText}>🔒 गोपनीयता नीति पढ़ें</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>AI सारांश के बारे में</Text>
+        <Text style={styles.body}>
+          हर खबर का छोटा हिंदी सारांश AI (कृत्रिम बुद्धिमत्ता) की मदद से, केवल मूल प्रकाशक के लेख के आधार पर बनाया जाता है। हर सारांश को प्रकाशित करने से पहले स्वचालित जांच से गुज़ारा जाता है (जैसे हर संख्या मूल लेख से मेल खाए, कोई अनुमान या राय न हो)। फिर भी गलती संभव है — पूरी जानकारी के लिए "पूरी खबर पढ़ें" से मूल लेख ज़रूर देखें, और कोई गलती दिखे तो खबर पर "रिपोर्ट" बटन दबाएँ।
         </Text>
       </View>
 
@@ -60,7 +76,7 @@ export default function AboutScreen() {
         </Text>
       </View>
 
-      <Text style={styles.footer}>संस्करण 1.0.0 · © 2026 समाचारग्राम</Text>
+      <Text style={styles.footer}>संस्करण {Constants.expoConfig?.version ?? ''} · © 2026 समाचारग्राम</Text>
       <Text style={styles.footerNote}>भारतीय हिंदी उपयोगकर्ताओं के लिए बनाया गया</Text>
     </ScrollView>
   );

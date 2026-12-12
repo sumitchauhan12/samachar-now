@@ -1,0 +1,19 @@
+appId: com.samachar.now
+name: 08-offline
+---
+# With no network the app shows the last saved feed, not a blank screen
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 30000
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "offline-banner"
+    timeout: 20000
+- assertVisible:
+    id: "news-card-0"
+- setAirplaneMode: disabled
