@@ -5,7 +5,8 @@
 | What | Where it runs | Trigger |
 |---|---|---|
 | Typecheck, bundle, backend tests, guardrail tests | GitHub Actions — `ci.yml` | every push / PR |
-| Deploy backend → run one refresh → health check | GitHub Actions — `deploy-backend.yml` | push to `main` touching `backend/` |
+| Deploy backend | Vercel Git integration (root dir `backend`) | push to `main` |
+| After each production deploy: one refresh + health check | GitHub Actions — `deploy-backend.yml` | Vercel deployment event |
 | News refresh every 30 min + freshness alarm (re-enables itself so GitHub can't switch it off again) | GitHub Actions — `refresh-news.yml` | schedule |
 | Build test APK → Maestro E2E on emulator → build AAB → submit to Play **closed testing** | EAS Workflows — `.eas/workflows/release.yml` | push a tag `v*` |
 | Re-run all E2E flows, no release | EAS Workflows — `.eas/workflows/e2e-check.yml` | manual |
@@ -33,7 +34,6 @@ Watch it at https://expo.dev/accounts/sumitrajsinghchauhan/projects/samachar-now
    expo.dev → project → Credentials → Android → *Google Service Account Key for Play Store submissions* → upload.
    Never commit the JSON.
 3. **GitHub repo secrets** (Settings → Secrets → Actions):
-   - `VERCEL_TOKEN` — vercel.com → Account settings → Tokens
    - `BACKEND_URL` = `https://backend-one-indol-18.vercel.app` (already set)
    - `CRON_SECRET` (already set; must match the Vercel env var)
 4. Optional: in Vercel set `GROQ_MODEL=openai/gpt-oss-120b` for better Hindi if your Groq limits allow
