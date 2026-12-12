@@ -1,9 +1,11 @@
 import type { Sensitivity } from './guardrails';
 
 const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-// Override with GROQ_MODEL in Vercel env (e.g. llama-3.3-70b-versatile for better
-// Hindi) if your Groq rate limits allow it.
-const MODEL = process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
+// llama-3.1-8b-instant / llama-3.3-70b-versatile were shut down by Groq on 16 Aug 2026,
+// which silently froze the feed. Override with GROQ_MODEL in Vercel env
+// (e.g. openai/gpt-oss-120b for better Hindi) if your Groq rate limits allow it.
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const IS_REASONING = /gpt-oss|qwen3/i.test(MODEL);
 export const GROQ_DELAY_MS = Number(process.env.GROQ_DELAY_MS || 2000); // free tier ≈ 30 RPM
 
 export type SummaryOutcome =
@@ -62,12 +64,17 @@ export async function summarize(
         model: MODEL,
         messages: [{ role: 'user', content: buildPrompt(title, sourceText, sensitivity) }],
         temperature: 0.2,
-        max_tokens: 700,
+        // reasoning models spend tokens thinking before the JSON answer
+        max_tokens: IS_REASONING ? 2000 : 700,
+        ...(IS_REASONING ? { reasoning_effort: 'low' } : {}),
         response_format: { type: 'json_object' },
       }),
       signal: AbortSignal.timeout(30000),
     });
-    if (!res.ok) return { ok: false, reason: `groq http ${res.status}` };
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).slice(0, 120);
+      return { ok: false, reason: `groq http ${res.status} ${detail}` };
+    }
     const data = await res.json();
     const text: string = data?.choices?.[0]?.message?.content ?? '';
     const parsed = JSON.parse(text) as {

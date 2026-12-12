@@ -36,7 +36,8 @@ Watch it at https://expo.dev/accounts/sumitrajsinghchauhan/projects/samachar-now
    - `VERCEL_TOKEN` — vercel.com → Account settings → Tokens
    - `BACKEND_URL` = `https://backend-one-indol-18.vercel.app` (already set)
    - `CRON_SECRET` (already set; must match the Vercel env var)
-4. Optional: in Vercel set `GROQ_MODEL=llama-3.3-70b-versatile` for better Hindi if your Groq limits allow.
+4. Optional: in Vercel set `GROQ_MODEL=openai/gpt-oss-120b` for better Hindi if your Groq limits allow
+   (default `openai/gpt-oss-20b`; the old llama models were shut down by Groq on 16 Aug 2026 — that is what froze the feed).
 
 ## Getting to Production (new personal Play account rule)
 
