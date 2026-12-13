@@ -8,8 +8,8 @@
 | Deploy backend | Vercel Git integration (root dir `backend`) | push to `main` |
 | After each production deploy: one refresh + health check | GitHub Actions — `deploy-backend.yml` | Vercel deployment event |
 | News refresh every 30 min + freshness alarm (re-enables itself so GitHub can't switch it off again) | GitHub Actions — `refresh-news.yml` | schedule |
-| Build test APK → Maestro E2E on emulator → build AAB → submit to Play **closed testing** | EAS Workflows — `.eas/workflows/release.yml` | push a tag `v*` |
-| Re-run all E2E flows, no release | EAS Workflows — `.eas/workflows/e2e-check.yml` | manual |
+| EAS builds (test APK + Play AAB) → Maestro E2E on a free GitHub Android emulator → `eas submit` to Play **closed testing** | GitHub Actions — `release.yml` | push a tag `v*`, or Actions → Release Android → Run workflow |
+| Re-run all E2E flows without releasing | GitHub Actions — `release.yml` with *Submit* unticked (can reuse existing EAS build IDs) | manual |
 
 Nothing reaches Play unless every Maestro flow in `.maestro/` passes.
 
@@ -22,13 +22,13 @@ git tag v1.2.0
 git push origin main --tags
 ```
 
-Watch it at https://expo.dev/accounts/sumitrajsinghchauhan/projects/samachar-now/workflows
+Watch it under GitHub → Actions → Release Android. Test screenshots/logs are attached to each run as `maestro-results`.
+(EAS Workflows' own Maestro jobs need a paid Expo plan, so tests run on GitHub instead.)
 
 ## One-time setup (owner only — needs your logins)
 
-1. **Expo ↔ GitHub**: expo.dev → project → Settings → GitHub → connect `sumitchauhan12/samachar-now`
-   (lets tag pushes start the EAS workflow).
-2. **Play upload key for EAS**: Google Cloud console → create a service account →
+1. **EXPO_TOKEN** GitHub secret: expo.dev → Account settings → Access tokens → create → GitHub repo → Settings → Secrets → Actions → `EXPO_TOKEN`.
+2. **Play upload key for EAS** (done Dec 2026): Google Cloud console → create a service account →
    Play Console → Users and permissions → invite its email with *Release to testing tracks* +
    *Release apps to production* for SamacharGram → download its JSON key →
    expo.dev → project → Credentials → Android → *Google Service Account Key for Play Store submissions* → upload.

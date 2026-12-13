@@ -1,0 +1,153 @@
+# Release pipeline (free tier):
+#   EAS builds (test APK + Play AAB) ─► Maestro E2E on a GitHub Android emulator ─► eas submit to Play (closed testing)
+#
+# Start it by pushing a tag v*  (or GitHub → Releases → new release with tag v1.2.3),
+# or manually from Actions → "Release Android" → Run workflow (you can reuse existing EAS build IDs).
+# Nothing is submitted unless every Maestro flow in .maestro/ passes.
+#
+# Needs one repo secret: EXPO_TOKEN (expo.dev → Account settings → Access tokens).
+name: Release Android
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      e2e_build_id:
+        description: 'Reuse an existing EAS "e2e" APK build ID (leave empty to build)'
+        required: false
+      prod_build_id:
+        description: 'Reuse an existing EAS "production" AAB build ID (leave empty to build)'
+        required: false
+      submit:
+        description: 'Submit to Google Play if tests pass'
+        type: boolean
+        default: true
+
+concurrency: release-android
+
+jobs:
+  build:
+    name: EAS builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      e2e_id: ${{ steps.ids.outputs.e2e_id }}
+      prod_id: ${{ steps.ids.outputs.prod_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Start builds (or reuse given IDs)
+        id: ids
+        run: |
+          E2E="${{ inputs.e2e_build_id }}"
+          PROD="${{ inputs.prod_build_id }}"
+          if [ -z "$E2E" ]; then
+            E2E=$(eas build -p android --profile e2e --non-interactive --no-wait --json | jq -r '.[0].id')
+          fi
+          if [ -z "$PROD" ]; then
+            PROD=$(eas build -p android --profile production --non-interactive --no-wait --json | jq -r '.[0].id')
+          fi
+          echo "e2e_id=$E2E"   >> "$GITHUB_OUTPUT"
+          echo "prod_id=$PROD" >> "$GITHUB_OUTPUT"
+          echo "Test APK build:  https://expo.dev/accounts/sumitrajsinghchauhan/projects/samachar-now/builds/$E2E"
+          echo "Play AAB build:  https://expo.dev/accounts/sumitrajsinghchauhan/projects/samachar-now/builds/$PROD"
+
+      - name: Wait for both builds
+        run: |
+          for id in "${{ steps.ids.outputs.e2e_id }}" "${{ steps.ids.outputs.prod_id }}"; do
+            for i in $(seq 1 160); do
+              s=$(eas build:view "$id" --json | jq -r '.status')
+              echo "$id: $s"
+              case "$s" in
+                FINISHED) break ;;
+                ERRORED|CANCELED) echo "::error::EAS build $id $s"; exit 1 ;;
+              esac
+              sleep 30
+            done
+            [ "$s" = FINISHED ] || { echo "::error::Timed out waiting for $id"; exit 1; }
+          done
+
+  e2e:
+    name: Maestro E2E (Android emulator)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Download test APK
+        run: |
+          URL=$(eas build:view "${{ needs.build.outputs.e2e_id }}" --json | jq -r '.artifacts.buildUrl // .artifacts.applicationArchiveUrl')
+          echo "APK: $URL"
+          curl -fsSL -o app.apk "$URL"
+          ls -l app.apk
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run all flows on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r app.apk
+            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug
+
+      - name: Upload test report, screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results
+          path: |
+            maestro-report.xml
+            maestro-debug
+            ~/.maestro/tests
+          if-no-files-found: ignore
+
+  submit:
+    name: Submit to Google Play (closed testing)
+    needs: [build, e2e]
+    if: github.event_name == 'push' || inputs.submit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: eas submit
+        run: eas submit -p android --id "${{ needs.build.outputs.prod_id }}" --profile production --non-interactive
