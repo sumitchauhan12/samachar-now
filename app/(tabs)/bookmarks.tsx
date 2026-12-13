@@ -4,12 +4,14 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  TouchableOpacity,
+  Pressable,
   Image,
   Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '../../constants/colors';
+import { MIN_TAP } from '../../constants/theme';
 import { useNewsStore } from '../../store/newsStore';
 import { NewsArticle } from '../../types/news';
 import { getCategoryById } from '../../constants/categories';
@@ -27,21 +29,25 @@ export default function BookmarksScreen() {
         {item.imageUrl ? (
           <Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="cover" />
         ) : (
-          <View style={[styles.thumbPlaceholder, { backgroundColor: cat.color + '22' }]}>
+          <View style={[styles.thumbPlaceholder, { backgroundColor: cat.color + '1F' }]}>
             <Text style={{ fontSize: 22 }}>{getCategoryEmoji(item.category)}</Text>
           </View>
         )}
 
         {/* Text */}
         <View style={styles.itemContent}>
-          <View style={[styles.catChip, { backgroundColor: cat.color + '33' }]}>
+          <View style={[styles.catChip, { backgroundColor: cat.color + '1F' }]}>
             <Text style={[styles.catChipText, { color: cat.color }]}>{cat.nameHindi}</Text>
           </View>
-          <TouchableOpacity onPress={() => item.url && Linking.openURL(item.url)}>
-            <Text style={styles.itemTitle} numberOfLines={2}>
+          <Pressable
+            onPress={() => item.url && Linking.openURL(item.url)}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.titleBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.itemTitle} numberOfLines={3}>
               {item.titleHindi || item.title}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
           <View style={styles.itemMeta}>
             <Text style={styles.metaText}>{item.source}</Text>
             <Text style={styles.metaDot}>·</Text>
@@ -50,14 +56,16 @@ export default function BookmarksScreen() {
         </View>
 
         {/* Remove bookmark */}
-        <TouchableOpacity
+        <Pressable
           testID="bookmark-remove"
           onPress={() => toggleBookmark(item)}
-          style={styles.removeBtn}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="बुकमार्क हटाएँ"
+          style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
         >
-          <Text style={styles.removeIcon}>✕</Text>
-        </TouchableOpacity>
+          <MaterialCommunityIcons name="close" size={24} color={Colors.textSecondary} />
+          <Text style={styles.removeLabel}>हटाएँ</Text>
+        </Pressable>
       </View>
     );
   };
@@ -114,33 +122,36 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '900',
+    fontSize: 28,
+    lineHeight: 40,
+    fontWeight: '800',
     color: Colors.text,
-    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    marginTop: 4,
+    fontSize: 16,
+    lineHeight: 24,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
 
   item: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
+    alignItems: 'flex-start',
+    paddingLeft: 16,
+    paddingRight: 8,
     paddingVertical: 14,
     gap: 12,
   },
   thumb: {
-    width: 80,
-    height: 70,
+    width: 88,
+    height: 76,
     borderRadius: 10,
     flexShrink: 0,
+    backgroundColor: Colors.pressed,
   },
   thumbPlaceholder: {
-    width: 80,
-    height: 70,
+    width: 88,
+    height: 76,
     borderRadius: 10,
     flexShrink: 0,
     alignItems: 'center',
@@ -148,49 +159,60 @@ const styles = StyleSheet.create({
   },
   itemContent: {
     flex: 1,
-    gap: 5,
+    gap: 6,
   },
   catChip: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   catChipText: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '700',
   },
+  titleBtn: {
+    borderRadius: 6,
+  },
   itemTitle: {
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: '700',
     color: Colors.text,
-    lineHeight: 20,
+    lineHeight: 27,
   },
   itemMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   metaText: {
-    fontSize: 11,
+    fontSize: 14,
     color: Colors.textMuted,
   },
   metaDot: {
     color: Colors.textMuted,
-    fontSize: 11,
+    fontSize: 14,
   },
 
   removeBtn: {
-    padding: 4,
-    alignSelf: 'flex-start',
+    width: 56,
+    minHeight: MIN_TAP + 8,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  removeIcon: {
-    fontSize: 14,
-    color: Colors.textMuted,
+  removeLabel: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    fontWeight: '600',
+    marginTop: 1,
+  },
+  pressed: {
+    backgroundColor: Colors.pressed,
   },
 
   separator: {
-    height: StyleSheet.hairlineWidth,
+    height: 1,
     backgroundColor: Colors.border,
     marginHorizontal: 16,
   },
@@ -199,20 +221,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 100,
+    paddingHorizontal: 24,
     gap: 12,
   },
   emptyEmoji: {
     fontSize: 56,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: Colors.textSecondary,
+    fontSize: 22,
+    fontWeight: '700',
+    color: Colors.text,
   },
   emptyHint: {
-    fontSize: 14,
-    color: Colors.textMuted,
+    fontSize: 17,
+    color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 28,
   },
 });

@@ -1,6 +1,8 @@
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Colors } from '../constants/colors';
+import { MIN_TAP } from '../constants/theme';
 
 const CONTACT_EMAIL = 'sumitrajsinghchauhan@gmail.com';
 
@@ -44,13 +46,14 @@ export default function TermsScreen() {
   return (
     <View testID="terms-screen" style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity
+        <Pressable
           testID="terms-back"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/about'))}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.backBtn, pressed && { backgroundColor: Colors.pressed }]}
         >
           <Text style={styles.back}>← वापस</Text>
-        </TouchableOpacity>
+        </Pressable>
         <Text style={styles.title}>सेवा की शर्तें</Text>
       </View>
 
@@ -65,9 +68,13 @@ export default function TermsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>7. संपर्क</Text>
           <Text style={styles.body}>इन शर्तों के बारे में कोई सवाल हो तो हमें ईमेल करें:</Text>
-          <TouchableOpacity onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`)}>
+          <Pressable
+            onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`)}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.emailBtn, pressed && { backgroundColor: Colors.pressed }]}
+          >
             <Text style={styles.email}>📧 {CONTACT_EMAIL}</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -75,21 +82,23 @@ export default function TermsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A0A' },
+  container: { flex: 1, backgroundColor: Colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 20,
-    height: 54,
+    gap: 8,
+    paddingHorizontal: 8,
+    height: 56,
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: Colors.border,
   },
-  back: { color: '#FF6B00', fontSize: 15, fontWeight: '700' },
-  title: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  content: { padding: 24, paddingBottom: 48 },
+  backBtn: { minHeight: MIN_TAP, minWidth: 88, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },
+  back: { color: Colors.accentText, fontSize: 17, fontWeight: '700' },
+  title: { color: Colors.text, fontSize: 20, fontWeight: '700' },
+  content: { padding: 22, paddingBottom: 48 },
   section: { marginBottom: 24 },
-  sectionTitle: { color: '#FF6B00', fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  body: { color: '#bbb', fontSize: 14, lineHeight: 23 },
-  email: { color: '#FF6B00', fontSize: 14, fontWeight: '600', marginTop: 8 },
+  sectionTitle: { color: Colors.text, fontSize: 18, lineHeight: 28, fontWeight: '700', marginBottom: 6 },
+  body: { color: Colors.textSecondary, fontSize: 17, lineHeight: 28 },
+  emailBtn: { minHeight: MIN_TAP, justifyContent: 'center', borderRadius: 10, marginTop: 4 },
+  email: { color: Colors.accentText, fontSize: 16, fontWeight: '700' },
 });

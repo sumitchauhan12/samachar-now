@@ -178,7 +178,7 @@ services/
 
 constants/
   categories.ts        — 9 categories with RSS URLs
-  colors.ts            — Cyber color palette
+  colors.ts            — light "paper" palette (docs/design/LIGHT_THEME.md)
 ```
 
 ### Card Layout

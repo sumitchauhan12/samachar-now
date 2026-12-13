@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Dimensions,
 } from 'react-native';
@@ -36,20 +36,22 @@ export default function CategoriesScreen() {
         {CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
-            <TouchableOpacity
+            <Pressable
               key={cat.id}
               testID={`category-card-${cat.id}`}
               onPress={() => handleSelect(cat.id)}
-              style={[
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
+              style={({ pressed }) => [
                 styles.card,
                 {
                   width: CARD_SIZE,
                   height: CARD_SIZE * 0.75,
-                  backgroundColor: isActive ? cat.color + '33' : Colors.card,
+                  backgroundColor: isActive ? cat.color + '1F' : pressed ? Colors.pressed : Colors.surfaceRaised,
                   borderColor: isActive ? cat.color : Colors.border,
+                  borderWidth: isActive ? 2 : 1,
                 },
               ]}
-              activeOpacity={0.75}
             >
               <Text style={styles.cardEmoji}>{cat.emoji}</Text>
               <Text style={[styles.cardNameHindi, isActive && { color: cat.color }]}>
@@ -62,7 +64,7 @@ export default function CategoriesScreen() {
                   <Text style={styles.activeBadgeText}>चुना गया</Text>
                 </View>
               )}
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </ScrollView>
@@ -83,15 +85,16 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '900',
+    fontSize: 28,
+    lineHeight: 40,
+    fontWeight: '800',
     color: Colors.text,
-    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    marginTop: 4,
+    fontSize: 16,
+    lineHeight: 24,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
   grid: {
     flexDirection: 'row',
@@ -103,7 +106,6 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: 16,
-    borderWidth: 1,
     padding: 16,
     justifyContent: 'flex-end',
     position: 'relative',
@@ -111,30 +113,31 @@ const styles = StyleSheet.create({
   },
   cardEmoji: {
     fontSize: 32,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   cardNameHindi: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 20,
+    lineHeight: 30,
+    fontWeight: '700',
     color: Colors.text,
   },
   cardNameEn: {
-    fontSize: 11,
+    fontSize: 13,
     color: Colors.textMuted,
-    marginTop: 2,
+    marginTop: 1,
     fontWeight: '500',
   },
   activeBadge: {
     position: 'absolute',
     top: 10,
     right: 10,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   activeBadgeText: {
-    color: Colors.white,
-    fontSize: 9,
+    color: Colors.onDark,
+    fontSize: 12,
     fontWeight: '700',
   },
 });

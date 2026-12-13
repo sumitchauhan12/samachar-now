@@ -1,7 +1,19 @@
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { Colors } from '../../constants/colors';
+import { TAB_BAR_HEIGHT } from '../../constants/theme';
+
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+// Vector icons (filled when active, outline when not) read more clearly than
+// emoji on low-end screens, and take the tint colour for a clear selected state.
+function tabIcon(active: IconName, inactive: IconName) {
+  return ({ color, focused }: { color: ColorValue; focused: boolean }) => (
+    <MaterialCommunityIcons name={focused ? active : inactive} size={26} color={color} />
+  );
+}
 
 export default function TabLayout() {
   return (
@@ -12,14 +24,21 @@ export default function TabLayout() {
           backgroundColor: Colors.surface,
           borderTopColor: Colors.border,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          height: TAB_BAR_HEIGHT,
+          paddingTop: 4,
+          paddingBottom: 6,
         },
-        tabBarActiveTintColor: Colors.accent,
+        tabBarItemStyle: {
+          borderRadius: 12,
+          marginHorizontal: 4,
+          marginVertical: 2,
+        },
+        tabBarActiveTintColor: Colors.accentText,
         tabBarInactiveTintColor: Colors.textMuted,
+        tabBarActiveBackgroundColor: Colors.accentTint,
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
+          fontSize: 13,
+          fontWeight: '700',
         },
       }}
     >
@@ -28,9 +47,7 @@ export default function TabLayout() {
         options={{
           tabBarButtonTestID: 'tab-index',
           title: 'समाचारग्राम',
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon emoji="📰" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('newspaper-variant', 'newspaper-variant-outline'),
         }}
       />
       <Tabs.Screen
@@ -38,9 +55,7 @@ export default function TabLayout() {
         options={{
           tabBarButtonTestID: 'tab-categories',
           title: 'श्रेणी',
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon emoji="🗂️" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('view-grid', 'view-grid-outline'),
         }}
       />
       <Tabs.Screen
@@ -48,9 +63,7 @@ export default function TabLayout() {
         options={{
           tabBarButtonTestID: 'tab-bookmarks',
           title: 'बुकमार्क',
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon emoji="🔖" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('bookmark-multiple', 'bookmark-multiple-outline'),
         }}
       />
       <Tabs.Screen
@@ -58,19 +71,9 @@ export default function TabLayout() {
         options={{
           tabBarButtonTestID: 'tab-about',
           title: 'संपर्क',
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon emoji="ℹ️" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('information', 'information-outline'),
         }}
       />
     </Tabs>
-  );
-}
-
-// Simple emoji-based tab icon
-function TabIcon({ emoji, color, size }: { emoji: string; color: ColorValue; size: number }) {
-  const isActive = color === Colors.accent;
-  return (
-    <Text style={{ fontSize: size - 4, opacity: isActive ? 1 : 0.5 }}>{emoji}</Text>
   );
 }
