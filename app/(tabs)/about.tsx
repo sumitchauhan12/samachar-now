@@ -1,6 +1,9 @@
-import { View, Text, TouchableOpacity, Linking, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, Linking, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Colors } from '../../constants/colors';
+import { MIN_TAP } from '../../constants/theme';
 
 const PRIVACY_URL = 'https://sumitchauhan12.github.io/samachar-now/privacy/';
 
@@ -8,10 +11,15 @@ const SOURCES = ['अमर उजाला (amarujala.com)', 'BBC हिंद�
 
 export default function AboutScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const openEmail = () => Linking.openURL('mailto:sumitrajsinghchauhan@gmail.com');
 
   return (
-    <ScrollView testID="about-screen" style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      testID="about-screen"
+      style={styles.container}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}
+    >
       <Text style={styles.appName}>समाचारग्राम</Text>
       <Text style={styles.tagline}>हिंदी में ताज़ा और विश्वसनीय खबरें</Text>
 
@@ -20,9 +28,14 @@ export default function AboutScreen() {
         <Text style={styles.body}>
           किसी भी सुझाव, शिकायत या प्रश्न के लिए हमसे ईमेल करें:
         </Text>
-        <TouchableOpacity testID="about-email" onPress={openEmail} style={styles.emailBtn} activeOpacity={0.7}>
+        <Pressable
+          testID="about-email"
+          onPress={openEmail}
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.emailBtn, pressed && styles.pressed]}
+        >
           <Text style={styles.emailText}>📧 sumitrajsinghchauhan@gmail.com</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <View style={styles.section}>
@@ -41,24 +54,24 @@ export default function AboutScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>नीति और शर्तें</Text>
         <View style={styles.linkRow}>
-          <TouchableOpacity
+          <Pressable
             testID="about-terms"
-            style={styles.link}
             onPress={() => router.push('/terms')}
-            activeOpacity={0.7}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.link, pressed && styles.pressed]}
           >
             <Text style={styles.linkText}>📋 सेवा की शर्तें पढ़ें</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
         <View style={styles.linkRow}>
-          <TouchableOpacity
+          <Pressable
             testID="about-privacy"
-            style={styles.link}
             onPress={() => Linking.openURL(PRIVACY_URL)}
-            activeOpacity={0.7}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.link, pressed && styles.pressed]}
           >
             <Text style={styles.linkText}>🔒 गोपनीयता नीति पढ़ें</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
 
@@ -85,53 +98,57 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: Colors.background,
   },
   content: {
-    padding: 24,
-    paddingTop: 60,
+    padding: 22,
+    paddingBottom: 40,
   },
   appName: {
     fontSize: 32,
+    lineHeight: 46,
     fontWeight: '800',
-    color: '#FF6B00',
-    marginBottom: 6,
+    color: Colors.accentText,
   },
   tagline: {
-    fontSize: 14,
-    color: '#888',
-    marginBottom: 36,
+    fontSize: 17,
+    lineHeight: 26,
+    color: Colors.textSecondary,
+    marginBottom: 30,
   },
   section: {
-    marginBottom: 32,
+    marginBottom: 30,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 20,
+    lineHeight: 30,
     fontWeight: '700',
-    color: '#FF6B00',
-    marginBottom: 10,
-    borderLeftWidth: 3,
-    borderLeftColor: '#FF6B00',
+    color: Colors.text,
+    marginBottom: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.accent,
     paddingLeft: 10,
   },
   body: {
-    fontSize: 14,
-    color: '#bbb',
-    lineHeight: 22,
+    fontSize: 17,
+    color: Colors.textSecondary,
+    lineHeight: 28,
     marginBottom: 12,
   },
   emailBtn: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 10,
-    paddingVertical: 14,
+    minHeight: 52,
+    justifyContent: 'center',
+    backgroundColor: Colors.surfaceRaised,
+    borderRadius: 12,
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: '#FF6B00',
+    borderWidth: 1.5,
+    borderColor: Colors.accentStrong,
   },
   emailText: {
-    fontSize: 14,
-    color: '#FF6B00',
-    fontWeight: '600',
+    fontSize: 16,
+    color: Colors.accentText,
+    fontWeight: '700',
   },
   sourceRow: {
     flexDirection: 'row',
@@ -139,42 +156,48 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FF6B00',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.accentStrong,
     marginRight: 10,
   },
   sourceText: {
-    fontSize: 14,
-    color: '#ccc',
+    fontSize: 17,
+    lineHeight: 26,
+    color: Colors.text,
   },
   linkRow: {
     marginBottom: 12,
   },
   link: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 10,
+    minHeight: MIN_TAP + 4,
+    justifyContent: 'center',
+    backgroundColor: Colors.surfaceRaised,
+    borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#FF6B00',
+    paddingHorizontal: 16,
+    borderWidth: 1.5,
+    borderColor: Colors.accentStrong,
   },
   linkText: {
-    fontSize: 14,
-    color: '#FF6B00',
-    fontWeight: '600',
+    fontSize: 17,
+    color: Colors.accentText,
+    fontWeight: '700',
+  },
+  pressed: {
+    backgroundColor: Colors.accentTint,
   },
   footer: {
     marginTop: 16,
-    fontSize: 12,
-    color: '#444',
+    fontSize: 14,
+    color: Colors.textMuted,
     textAlign: 'center',
   },
   footerNote: {
     marginTop: 8,
-    fontSize: 11,
-    color: '#555',
+    fontSize: 14,
+    color: Colors.textMuted,
     textAlign: 'center',
     fontStyle: 'italic',
   },

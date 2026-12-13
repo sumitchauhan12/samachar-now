@@ -2,7 +2,10 @@ name: Refresh News
 
 on:
   schedule:
-    - cron: '*/30 * * * *'   # every 30 minutes
+    # :07 and :37 — GitHub drops/delays many top-of-hour schedules. The backend
+    # also refreshes itself on demand when the feed is >40 min old, so a missed
+    # run here is harmless.
+    - cron: '7,37 * * * *'
   workflow_dispatch:           # manual trigger from GitHub UI
 
 permissions:
@@ -24,7 +27,7 @@ jobs:
       # activity. That silently froze the news feed on 17 Aug 2026.
       # Re-enabling via the API resets the timer; once a day is plenty.
       - name: Keep this schedule alive
-        if: github.event_name == 'schedule' && github.event.schedule == '*/30 * * * *'
+        if: github.event_name == 'schedule' && github.event.schedule == '7,37 * * * *'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

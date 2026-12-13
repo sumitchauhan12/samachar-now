@@ -5,7 +5,7 @@ import {
   StyleSheet,
   Dimensions,
   Text,
-  TouchableOpacity,
+  Pressable,
   RefreshControl,
   Platform,
   ViewToken,
@@ -16,6 +16,7 @@ import NewsCard from '../../components/NewsCard';
 import LoadingCard from '../../components/LoadingCard';
 import CategoryBar from '../../components/CategoryBar';
 import { Colors } from '../../constants/colors';
+import { TAB_BAR_HEIGHT, APP_HEADER_HEIGHT, CATEGORY_BAR_HEIGHT, MIN_TAP } from '../../constants/theme';
 import { NewsArticle } from '../../types/news';
 import { timeAgoHindi } from '../../services/newsService';
 
@@ -26,10 +27,7 @@ export default function HomeScreen() {
   const { articles, loading, error, refreshing, refreshNews, markSeen, offline, offlineSavedAt } = useNewsStore();
   const listRef = useRef<FlatList>(null);
 
-  const TAB_HEIGHT = 60;
-  const APP_HEADER_HEIGHT = 54;
-  const CATEGORY_BAR_HEIGHT = 58;
-  const cardHeight = H - insets.top - TAB_HEIGHT - APP_HEADER_HEIGHT - CATEGORY_BAR_HEIGHT;
+  const cardHeight = H - insets.top - TAB_BAR_HEIGHT - APP_HEADER_HEIGHT - CATEGORY_BAR_HEIGHT;
 
   const newCount = articles.filter((a) => a.isNew).length;
 
@@ -81,11 +79,16 @@ export default function HomeScreen() {
       <CategoryBar />
 
       {offline && articles.length > 0 && (
-        <TouchableOpacity testID="offline-banner" style={styles.offlineBanner} onPress={refreshNews}>
+        <Pressable
+          testID="offline-banner"
+          onPress={refreshNews}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.offlineBanner, pressed && { opacity: 0.8 }]}
+        >
           <Text style={styles.offlineText}>
             📴 ऑफ़लाइन — {offlineSavedAt ? timeAgoHindi(new Date(offlineSavedAt).toISOString()) : 'पहले'} की सहेजी खबरें। ताज़ा करने के लिए टैप करें।
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       )}
 
       {/* News feed */}
@@ -123,8 +126,9 @@ export default function HomeScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refreshNews}
-              tintColor={Colors.accent}
-              colors={[Colors.accent]}
+              tintColor={Colors.accentText}
+              colors={[Colors.accentText]}
+              progressBackgroundColor={Colors.surfaceRaised}
             />
           }
           ListEmptyComponent={
@@ -144,9 +148,14 @@ function ErrorView({ error, onRetry }: { error: string; onRetry: () => void }) {
     <View testID="feed-error" style={styles.errorContainer}>
       <Text style={styles.errorEmoji}>📡</Text>
       <Text style={styles.errorText}>{error}</Text>
-      <TouchableOpacity testID="retry-btn" onPress={onRetry} style={styles.retryBtn}>
+      <Pressable
+        testID="retry-btn"
+        onPress={onRetry}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.8 }]}
+      >
         <Text style={styles.retryText}>पुनः प्रयास करें</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -157,7 +166,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   header: {
-    height: 54,
+    height: APP_HEADER_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -172,31 +181,36 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   appName: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: Colors.accent,
-    letterSpacing: -0.5,
+    fontSize: 22,
+    fontWeight: '800',
+    color: Colors.accentText,
   },
   newCountBadge: {
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 20,
-    backgroundColor: '#D97706',
+    backgroundColor: Colors.newBadge,
   },
   newCountText: {
-    color: '#fff',
-    fontSize: 11,
-    fontWeight: '800',
+    color: Colors.onDark,
+    fontSize: 13,
+    fontWeight: '700',
   },
 
   offlineBanner: {
-    backgroundColor: '#3F2A00',
+    minHeight: MIN_TAP,
+    justifyContent: 'center',
+    backgroundColor: Colors.offlineBg,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
     paddingVertical: 6,
     paddingHorizontal: 14,
   },
   offlineText: {
-    color: '#FCD34D',
-    fontSize: 12,
+    color: Colors.offlineText,
+    fontSize: 14,
+    lineHeight: 21,
+    fontWeight: '600',
     textAlign: 'center',
   },
 
@@ -209,8 +223,8 @@ const styles = StyleSheet.create({
     fontSize: 48,
   },
   emptyText: {
-    color: Colors.textMuted,
-    fontSize: 16,
+    color: Colors.textSecondary,
+    fontSize: 18,
   },
 
   errorContainer: {
@@ -225,20 +239,21 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: Colors.textSecondary,
-    fontSize: 15,
+    fontSize: 17,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 27,
   },
   retryBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-    backgroundColor: Colors.accent,
+    minHeight: 52,
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    borderRadius: 26,
+    backgroundColor: Colors.accentStrong,
     marginTop: 8,
   },
   retryText: {
-    color: Colors.white,
+    color: Colors.onDark,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 17,
   },
 });

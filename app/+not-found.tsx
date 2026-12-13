@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   emoji: { fontSize: 56 },
-  title: { fontSize: 18, fontWeight: '700', color: Colors.text },
+  title: { fontSize: 20, fontWeight: '700', color: Colors.text },
   link: {},
-  linkText: { color: Colors.accent, fontSize: 15, fontWeight: '600' },
+  linkText: { color: Colors.accentText, fontSize: 17, fontWeight: '700' },
 });

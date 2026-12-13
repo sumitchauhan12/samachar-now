@@ -7,6 +7,7 @@ import {
   devanagariRatio, verbatimShare, countWords,
 } from './guardrails';
 import { extractFromHtml } from './extract';
+import { parseRetryAfterMs } from './groq';
 
 let passed = 0;
 let failed = 0;
@@ -33,6 +34,7 @@ const GOOD = {
 console.log('\npreFilter');
 test('drops horoscope', () => assert.equal(preFilter('आज का राशिफल 13 दिसंबर: मेष राशि'), 'astrology'));
 test('drops live blogs / digests', () => assert.ok(preFilter('न्यूज अपडेट: 13 दिसंबर की बड़ी खबरें')));
+test('drops "<state> अपडेट:" round-ups', () => assert.ok(preFilter('महाराष्ट्र अपडेट: राज ठाकरे की बात से सहमत फडणवीस; उद्धव गुट को झटका')));
 test('drops sponsored', () => assert.equal(preFilter('Sponsored: best loans'), 'sponsored'));
 test('keeps normal news', () => assert.equal(preFilter('मोदी और कार्नी की बैठक में तीन समझौते'), null));
 
@@ -80,6 +82,11 @@ test('helpers', () => {
   assert.ok(devanagariRatio(GOOD.summaryHindi) > 0.95);
   assert.ok(countWords(GOOD.summaryHindi) >= 40);
 });
+
+console.log('\nparseRetryAfterMs');
+test('reads seconds from Groq 429 message', () => assert.equal(parseRetryAfterMs('Please try again in 7.5s. Need more tokens?', null), 7500));
+test('reads minutes+seconds', () => assert.equal(parseRetryAfterMs('try again in 1m2.5s', null), 62500));
+test('prefers retry-after header', () => assert.equal(parseRetryAfterMs('try again in 9s', '3'), 3000));
 
 console.log('\nextractFromHtml');
 test('reads JSON-LD articleBody and image', () => {

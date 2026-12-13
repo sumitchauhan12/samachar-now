@@ -144,9 +144,9 @@ function drawAdaptiveIcon(ctx, s) {
   ctx.shadowBlur = 0;
 }
 
-// ── draw splash icon (dark bg + small centered icon) ──────────────────────
+// ── draw splash icon (light paper bg + small centered icon) ──────────────────────
 function drawSplashIcon(ctx, s) {
-  ctx.fillStyle = '#050814';
+  ctx.fillStyle = '#F7F2E8'; // matches app.json splash backgroundColor (light theme)
   ctx.fillRect(0, 0, s, s);
 
   const inner = Math.round(s * 0.55);
@@ -313,7 +313,7 @@ console.log('\nGenerating SamacharGram store assets…\n');
   save(canvas, join(ASSETS, 'adaptive-icon.png'));
 }
 
-// 3. splash-icon.png — 1024×1024 centered on dark bg
+// 3. splash-icon.png — 1024×1024 centered on light paper bg
 {
   const s = 1024;
   const canvas = createCanvas(s, s);

@@ -16,7 +16,7 @@ export default function LoadingCard() {
     ).start();
   }, []);
 
-  const opacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] });
+  const opacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] });
 
   return (
     <View style={styles.card}>
@@ -54,8 +54,8 @@ const styles = StyleSheet.create({
   },
   imageSkeleton: {
     width: W,
-    height: H * 0.42,
-    backgroundColor: Colors.border,
+    height: H * 0.22,
+    backgroundColor: Colors.pressed,
   },
   content: {
     flex: 1,
@@ -66,34 +66,35 @@ const styles = StyleSheet.create({
     width: 70,
     height: 22,
     borderRadius: 11,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.pressed,
     marginBottom: 14,
   },
   titleLine: {
     height: 22,
     borderRadius: 4,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.pressed,
     marginBottom: 8,
   },
   bodyLine: {
     height: 14,
     borderRadius: 3,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.pressed,
     marginBottom: 7,
   },
   actionBar: {
-    height: 52,
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 24,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
+    backgroundColor: Colors.surface,
   },
   actionItem: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.pressed,
   },
 });

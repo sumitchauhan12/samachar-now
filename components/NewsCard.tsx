@@ -1,23 +1,17 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Linking, Share, Image, Alert,
+  View, Text, StyleSheet, Pressable, Linking, Share, Image, Alert,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../constants/colors';
+import { CARD_FONT, CARD_MAX_FONT_MULTIPLIER, MIN_TAP } from '../constants/theme';
 import { NewsArticle } from '../types/news';
 import { getCategoryById } from '../constants/categories';
 import { timeAgoHindi } from '../services/newsService';
 import { useNewsStore } from '../store/newsStore';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.samachar.now';
-
-// headline size / lineHeight, summary size / lineHeight
-const FONT_SIZES = {
-  normal: { hl: 21, hlLh: 31, sm: 17, smLh: 28 },
-  large:  { hl: 23, hlLh: 34, sm: 19, smLh: 31 },
-  xlarge: { hl: 25, hlLh: 37, sm: 21, smLh: 34 },
-};
 
 interface Props {
   article: NewsArticle;
@@ -35,7 +29,7 @@ const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch((
 export default function NewsCard({ article, index, total }: Props) {
   const { toggleBookmark, fontScale, setFontScale, report } = useNewsStore();
   const cat = getCategoryById(article.category);
-  const fs = FONT_SIZES[fontScale];
+  const fs = CARD_FONT[fontScale];
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = !!article.imageUrl && !imageFailed;
 
@@ -85,10 +79,12 @@ export default function NewsCard({ article, index, total }: Props) {
   const shrinkFont = () => setFontScale(fontScale === 'xlarge' ? 'large' : 'normal');
   const growFont = () => setFontScale(fontScale === 'normal' ? 'large' : 'xlarge');
 
+  const M = CARD_MAX_FONT_MULTIPLIER;
+
   return (
     <View testID={`news-card-${index}`} style={styles.card}>
-      {/* ── Image header ── */}
-      <View style={[styles.imageBox, { backgroundColor: cat.color + '22' }]}>
+      {/* ── Image header: shrinks first (down to 0) when the text needs the room ── */}
+      <View style={[styles.imageBox, { backgroundColor: cat.color + '1A' }]}>
         {showImage ? (
           <Image
             source={{ uri: article.imageUrl }}
@@ -103,89 +99,105 @@ export default function NewsCard({ article, index, total }: Props) {
         <View style={styles.imageShade} />
 
         <View style={styles.overlayTop}>
-          <View style={styles.overlayLeft}>
-            <View style={[styles.categoryChip, { backgroundColor: cat.color }]}>
-              <Text style={styles.categoryText}>{cat.nameHindi}</Text>
+          <View style={[styles.categoryChip, { backgroundColor: cat.color }]}>
+            <Text style={styles.categoryText} maxFontSizeMultiplier={M}>{cat.nameHindi}</Text>
+          </View>
+          {article.isNew && (
+            <View style={styles.newBadge}>
+              <Text style={styles.newBadgeText} maxFontSizeMultiplier={M}>नया</Text>
             </View>
-            {article.isNew && (
-              <View style={styles.newBadge}>
-                <Text style={styles.newBadgeText}>नया</Text>
-              </View>
-            )}
-          </View>
-          <View style={styles.overlayRight}>
-            <TouchableOpacity
-              testID={`font-shrink-${index}`}
-              onPress={shrinkFont}
-              disabled={fontScale === 'normal'}
-              style={[styles.fontBtn, fontScale === 'normal' && styles.disabled]}
-              accessibilityLabel="अक्षर छोटे करें"
-            >
-              <Text style={styles.fontBtnText}>A−</Text>
-            </TouchableOpacity>
-            <Text testID={`card-counter-${index}`} style={styles.counter}>{index + 1}/{total}</Text>
-            <TouchableOpacity
-              testID={`font-grow-${index}`}
-              onPress={growFont}
-              disabled={fontScale === 'xlarge'}
-              style={[styles.fontBtn, fontScale === 'xlarge' && styles.disabled]}
-              accessibilityLabel="अक्षर बड़े करें"
-            >
-              <Text style={styles.fontBtnText}>A+</Text>
-            </TouchableOpacity>
-          </View>
+          )}
         </View>
       </View>
 
       {/* ── Text ── */}
       <View style={styles.body}>
-        <Text testID={`headline-${index}`} style={[styles.headline, { fontSize: fs.hl, lineHeight: fs.hlLh }]}>
+        <Text
+          testID={`headline-${index}`}
+          maxFontSizeMultiplier={M}
+          style={[styles.headline, { fontSize: fs.hl, lineHeight: fs.hlLh }]}
+        >
           {article.titleHindi}
         </Text>
-        <Text style={[styles.summary, { fontSize: fs.sm, lineHeight: fs.smLh }]}>
+        <Text maxFontSizeMultiplier={M} style={[styles.summary, { fontSize: fs.sm, lineHeight: fs.smLh }]}>
           {article.summaryHindi}
         </Text>
-        <View style={styles.metaRow}>
-          <View style={styles.aiTag}>
-            <Text style={styles.aiTagText}>AI सारांश</Text>
-          </View>
-          <Text style={styles.meta} numberOfLines={1}>
-            स्रोत: <Text style={{ color: cat.color, fontWeight: '700' }}>{article.source}</Text>
-            {'  ·  '}{timeAgoHindi(article.publishedAt)}
-          </Text>
-        </View>
       </View>
 
-      {/* ── Read the original ── */}
-      <TouchableOpacity
-        testID={`read-full-${index}`}
-        onPress={openSource}
-        style={[styles.readFull, { borderTopColor: cat.color + '55' }]}
-        activeOpacity={0.75}
-      >
-        <Text style={styles.readFullLabel}>पूरी खबर पढ़ें  →  </Text>
-        <Text style={[styles.readFullDomain, { color: cat.color }]} numberOfLines={1}>
-          {sourceDomain(article.url)}
+      {/* ── Meta: AI disclosure, source, time, position ── */}
+      <View style={styles.metaRow}>
+        <View style={styles.aiTag}>
+          <Text style={styles.aiTagText} maxFontSizeMultiplier={M}>AI सारांश</Text>
+        </View>
+        <Text style={styles.meta} numberOfLines={1} maxFontSizeMultiplier={M}>
+          स्रोत: <Text style={{ color: cat.color, fontWeight: '700' }}>{article.source}</Text>
+          {'  ·  '}{timeAgoHindi(article.publishedAt)}
         </Text>
-      </TouchableOpacity>
+        <Text testID={`card-counter-${index}`} style={styles.counter} maxFontSizeMultiplier={M}>
+          {index + 1}/{total}
+        </Text>
+      </View>
+
+      {/* ── Read the original + text size ── */}
+      <View style={styles.readFullRow}>
+        <Pressable
+          testID={`read-full-${index}`}
+          onPress={openSource}
+          style={({ pressed }) => [styles.readFull, pressed && styles.pressed]}
+          accessibilityRole="link"
+          android_ripple={{ color: Colors.pressed }}
+        >
+          <Text style={styles.readFullLabel} maxFontSizeMultiplier={M}>पूरी खबर पढ़ें  →  </Text>
+          <Text style={styles.readFullDomain} numberOfLines={1} maxFontSizeMultiplier={M}>
+            {sourceDomain(article.url)}
+          </Text>
+        </Pressable>
+        <Pressable
+          testID={`font-shrink-${index}`}
+          onPress={shrinkFont}
+          disabled={fontScale === 'normal'}
+          style={({ pressed }) => [styles.fontBtn, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="अक्षर छोटे करें"
+          accessibilityState={{ disabled: fontScale === 'normal' }}
+        >
+          <Text style={[styles.fontBtnText, { fontSize: 16 }, fontScale === 'normal' && styles.disabled]} maxFontSizeMultiplier={M}>A−</Text>
+        </Pressable>
+        <Pressable
+          testID={`font-grow-${index}`}
+          onPress={growFont}
+          disabled={fontScale === 'xlarge'}
+          style={({ pressed }) => [styles.fontBtn, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="अक्षर बड़े करें"
+          accessibilityState={{ disabled: fontScale === 'xlarge' }}
+        >
+          <Text style={[styles.fontBtnText, { fontSize: 20 }, fontScale === 'xlarge' && styles.disabled]} maxFontSizeMultiplier={M}>A+</Text>
+        </Pressable>
+      </View>
 
       {/* ── Actions ── */}
       <View style={styles.actionBar}>
-        <Action testID={`bookmark-btn-${index}`} onPress={onBookmark} label="सहेजें">
+        <Action
+          testID={`bookmark-btn-${index}`}
+          onPress={onBookmark}
+          label={article.isBookmarked ? 'सहेजा गया' : 'सहेजें'}
+          selected={article.isBookmarked}
+        >
           <MaterialCommunityIcons
             name={article.isBookmarked ? 'bookmark' : 'bookmark-outline'}
-            size={21}
-            color={article.isBookmarked ? cat.color : Colors.textSecondary}
+            size={26}
+            color={article.isBookmarked ? Colors.accentText : Colors.textSecondary}
           />
         </Action>
         <Action testID={`whatsapp-btn-${index}`} onPress={onWhatsApp} label="व्हाट्सएप">
-          <MaterialCommunityIcons name="whatsapp" size={21} color="#25D366" />
+          <MaterialCommunityIcons name="whatsapp" size={26} color={Colors.whatsapp} />
         </Action>
         <Action testID={`share-btn-${index}`} onPress={onShare} label="शेयर">
-          <MaterialCommunityIcons name="share-variant-outline" size={20} color={Colors.textSecondary} />
+          <MaterialCommunityIcons name="share-variant-outline" size={25} color={Colors.textSecondary} />
         </Action>
         <Action testID={`report-btn-${index}`} onPress={onReport} label="रिपोर्ट">
-          <MaterialCommunityIcons name="flag-outline" size={20} color={Colors.textSecondary} />
+          <MaterialCommunityIcons name="flag-outline" size={25} color={Colors.textSecondary} />
         </Action>
       </View>
     </View>
@@ -193,70 +205,98 @@ export default function NewsCard({ article, index, total }: Props) {
 }
 
 function Action({
-  testID, onPress, label, children,
-}: { testID: string; onPress: () => void; label: string; children: React.ReactNode }) {
+  testID, onPress, label, selected, children,
+}: { testID: string; onPress: () => void; label: string; selected?: boolean; children: React.ReactNode }) {
   return (
-    <TouchableOpacity
+    <Pressable
       testID={testID}
       onPress={onPress}
-      style={styles.iconBtn}
-      activeOpacity={0.7}
+      style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+      android_ripple={{ color: Colors.pressed, borderless: false }}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
     >
       {children}
-      <Text style={styles.iconCaption}>{label}</Text>
-    </TouchableOpacity>
+      <Text
+        style={[styles.iconCaption, selected && { color: Colors.accentText }]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={CARD_MAX_FONT_MULTIPLIER}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, backgroundColor: Colors.background },
+  card: { flex: 1, backgroundColor: Colors.card, overflow: 'hidden' },
 
-  imageBox: { height: '34%', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
-  placeholderEmoji: { fontSize: 64, opacity: 0.6 },
-  imageShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.18)' },
+  // flexBasis 30% of the card; flexShrink lets it give way (to 0) before any
+  // text is clipped on small phones / large font sizes.
+  imageBox: {
+    flexBasis: '30%', flexGrow: 0, flexShrink: 1, minHeight: 0,
+    justifyContent: 'center', alignItems: 'center', overflow: 'hidden',
+  },
+  placeholderEmoji: { fontSize: 56, opacity: 0.7 },
+  imageShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: Colors.imageShade },
   overlayTop: {
     position: 'absolute', top: 10, left: 12, right: 12,
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    flexDirection: 'row', alignItems: 'center', gap: 8,
   },
-  overlayLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  overlayRight: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 14, paddingHorizontal: 4, paddingVertical: 2,
+  categoryChip: {
+    height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center',
+    borderWidth: 1, borderColor: Colors.chipRing,
   },
-  categoryChip: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
-  categoryText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-  newBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: '#D97706' },
-  newBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  fontBtn: { paddingHorizontal: 7, paddingVertical: 3 },
-  fontBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  disabled: { opacity: 0.35 },
-  counter: { color: '#ddd', fontSize: 11, minWidth: 34, textAlign: 'center' },
+  categoryText: { color: Colors.onDark, fontSize: 14, fontWeight: '700' },
+  newBadge: {
+    height: 30, paddingHorizontal: 10, borderRadius: 15, justifyContent: 'center',
+    backgroundColor: Colors.newBadge, borderWidth: 1, borderColor: Colors.chipRing,
+  },
+  newBadgeText: { color: Colors.onDark, fontSize: 13, fontWeight: '700' },
 
-  body: { flex: 1, paddingHorizontal: 18, paddingTop: 14, overflow: 'hidden' },
-  headline: { color: Colors.text, fontWeight: '800', marginBottom: 10 },
-  summary: { color: '#D8D8E2', fontWeight: '400' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+  // Text block keeps its natural height; it only shrinks (clips) once the image is gone.
+  body: {
+    flexGrow: 1, flexShrink: 0.001, flexBasis: 'auto',
+    paddingHorizontal: 18, paddingTop: 14, paddingBottom: 4, overflow: 'hidden',
+  },
+  headline: { color: Colors.text, fontWeight: '700', marginBottom: 10 },
+  summary: { color: Colors.text, fontWeight: '400' },
+
+  metaRow: {
+    flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 18, paddingTop: 6, paddingBottom: 8,
+  },
   aiTag: {
-    borderWidth: 1, borderColor: Colors.border, borderRadius: 6,
+    borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: 6,
     paddingHorizontal: 6, paddingVertical: 1,
   },
-  aiTagText: { color: Colors.textMuted, fontSize: 10, fontWeight: '700' },
-  meta: { flex: 1, color: Colors.textMuted, fontSize: 12 },
+  aiTagText: { color: Colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  meta: { flex: 1, color: Colors.textMuted, fontSize: 14 },
+  counter: { color: Colors.textMuted, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
 
-  readFull: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 18, paddingVertical: 10,
-    borderTopWidth: 1, backgroundColor: Colors.surface,
-  },
-  readFullLabel: { color: Colors.textSecondary, fontSize: 13, fontWeight: '600' },
-  readFullDomain: { fontSize: 13, fontWeight: '700', flexShrink: 1, textDecorationLine: 'underline' },
-
-  actionBar: {
-    height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+  readFullRow: {
+    flexShrink: 0, flexDirection: 'row', alignItems: 'stretch', minHeight: 52,
     borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface,
   },
-  iconBtn: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 4 },
-  iconCaption: { fontSize: 10, color: Colors.textMuted, marginTop: 2, fontWeight: '500' },
+  readFull: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: MIN_TAP,
+    paddingLeft: 18, paddingRight: 8,
+  },
+  readFullLabel: { color: Colors.accentText, fontSize: 16, fontWeight: '700' },
+  readFullDomain: { color: Colors.textMuted, fontSize: 14, flexShrink: 1 },
+  fontBtn: {
+    width: 52, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center',
+    borderLeftWidth: 1, borderLeftColor: Colors.border,
+  },
+  fontBtnText: { color: Colors.text, fontWeight: '700' },
+  disabled: { opacity: 0.35 },
+
+  actionBar: {
+    flexShrink: 0, height: 60, flexDirection: 'row', alignItems: 'stretch',
+    borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface,
+  },
+  iconBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: MIN_TAP, paddingVertical: 4 },
+  iconCaption: { fontSize: 13, lineHeight: 18, color: Colors.textSecondary, marginTop: 1, fontWeight: '600' },
+  pressed: { backgroundColor: Colors.pressed },
 });
