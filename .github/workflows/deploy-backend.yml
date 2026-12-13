@@ -22,7 +22,7 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             --max-time 310 | tee refresh.json
           echo
-          jq -e '.published >= 1' refresh.json > /dev/null || {
+          jq -e '.published >= 1 or .skipped == "locked"' refresh.json > /dev/null || {
             echo "::error::Refresh published nothing — check feedStatus / rejected in refresh.json"
             exit 1
           }

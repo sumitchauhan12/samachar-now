@@ -40,6 +40,13 @@ export function initSchema(): Promise<void> {
           ON articles(status, created_at DESC)
       `;
       await db`
+        CREATE TABLE IF NOT EXISTS refresh_lock (
+          id          INT PRIMARY KEY DEFAULT 1,
+          started_at  TIMESTAMPTZ NOT NULL DEFAULT 'epoch'
+        )
+      `;
+      await db`INSERT INTO refresh_lock (id) VALUES (1) ON CONFLICT (id) DO NOTHING`;
+      await db`
         CREATE TABLE IF NOT EXISTS reports (
           id          BIGSERIAL PRIMARY KEY,
           article_id  UUID NOT NULL,
@@ -57,3 +64,17 @@ export function initSchema(): Promise<void> {
 
 /** Articles with this many user reports are hidden until reviewed. */
 export const HIDE_AFTER_REPORTS = 3;
+
+/** Refresh runs take up to ~4 min; a lock older than this is considered stale. */
+const LOCK_TTL_MINUTES = 6;
+
+/** Atomically claim the refresh lock. Returns false if a run started recently. */
+export async function tryAcquireRefreshLock(): Promise<boolean> {
+  await initSchema();
+  const db = getDb();
+  const rows = (await db`
+    UPDATE refresh_lock SET started_at = NOW()
+    WHERE id = 1 AND started_at < NOW() - make_interval(mins => ${LOCK_TTL_MINUTES})
+    RETURNING id`) as unknown[];
+  return rows.length === 1;
+}
