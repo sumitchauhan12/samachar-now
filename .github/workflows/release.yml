@@ -122,9 +122,13 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          # Each line runs separately. On failure: print the app's crash log into this
+          # job's output, save logcat + a final screenshot + Maestro's per-flow
+          # screenshots into the workspace so they are uploaded below.
           script: |
             adb install -r app.apk
-            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug
+            adb logcat -c
+            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug || (adb logcat -d > logcat.txt; adb exec-out screencap -p > screen-after-failure.png; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" ; echo "===== app crash / JS errors ====="; grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|ReactNative|com.samachar.now|E/unknown" logcat.txt | tail -150; cp -r "$HOME/.maestro/tests" maestro-tests 2>/dev/null; exit 1)
 
       - name: Upload test report, screenshots and logs
         if: always()
@@ -134,7 +138,9 @@ jobs:
           path: |
             maestro-report.xml
             maestro-debug
-            ~/.maestro/tests
+            maestro-tests
+            logcat.txt
+            screen-after-failure.png
           if-no-files-found: ignore
 
   submit:
