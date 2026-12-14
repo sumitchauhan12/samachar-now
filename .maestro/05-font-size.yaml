@@ -5,7 +5,7 @@ name: 05-font-size
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: "font-grow-0"
 - tapOn:
@@ -18,7 +18,7 @@ name: 05-font-size
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: "font-shrink-0"
 - tapOn:

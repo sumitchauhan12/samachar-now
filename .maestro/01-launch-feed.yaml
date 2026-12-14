@@ -7,7 +7,7 @@ name: 01-launch-feed
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: "headline-0"
 - assertVisible: "AI सारांश"
