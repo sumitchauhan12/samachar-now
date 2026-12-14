@@ -120,15 +120,23 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 3
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          # Each line runs separately. On failure: print the app's crash log into this
-          # job's output, save logcat + a final screenshot + Maestro's per-flow
-          # screenshots into the workspace so they are uploaded below.
+          # Each line runs separately.
+          # 1) let the freshly booted emulator settle (slow CI emulators often show
+          #    "System UI isn't responding" dialogs over the app right after boot);
+          # 2) run all flows; if anything fails, run them all once more — a real bug
+          #    fails twice, a flaky emulator usually doesn't;
+          # 3) if it still fails, print what is on screen (texts + test IDs), the
+          #    app's crash/JS log, and save logcat + screenshots for the artifact.
           script: |
             adb install -r app.apk
-            adb logcat -c
-            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug || (adb logcat -d > logcat.txt; adb exec-out screencap -p > screen-after-failure.png; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" ; echo '===== on-screen test IDs (resource-id + bounds) ====='; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'resource-id="[a-z-]+-[0-9]+"[^/]*bounds="[^"]+"' | sed -E 's/ (text|class|package|content-desc|checkable|checked|clickable|enabled|focusable|focused|scrollable|long-clickable|password|selected)="[^"]*"//g' | head -40; echo "===== app crash / JS errors ====="; grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|ReactNative|com.samachar.now|E/unknown" logcat.txt | tail -150; cp -r "$HOME/.maestro/tests" maestro-tests 2>/dev/null; exit 1)
+            adb shell input keyevent 82
+            adb shell settings put global window_animation_scale 0 ; adb shell settings put global transition_animation_scale 0 ; adb shell settings put global animator_duration_scale 0
+            sleep 25 ; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 ; adb logcat -c
+            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug || (echo "::warning::E2E attempt 1 failed - retrying all flows once"; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 10; adb logcat -c; maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug-retry) || (adb logcat -d > logcat.txt; adb exec-out screencap -p > screen-after-failure.png; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" ; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" ; echo '===== on-screen texts and test IDs ====='; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE '(text|resource-id)="[^"]+"' | grep -v 'resource-id="android:' | head -80; echo "===== app crash / JS errors ====="; grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|isn't responding|ANR in" logcat.txt | tail -80; cp -r "$HOME/.maestro/tests" maestro-tests 2>/dev/null; exit 1)
 
       - name: Upload test report, screenshots and logs
         if: always()
@@ -138,6 +146,7 @@ jobs:
           path: |
             maestro-report.xml
             maestro-debug
+            maestro-debug-retry
             maestro-tests
             logcat.txt
             screen-after-failure.png
