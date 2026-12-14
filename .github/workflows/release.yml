@@ -128,7 +128,7 @@ jobs:
           script: |
             adb install -r app.apk
             adb logcat -c
-            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug || (adb logcat -d > logcat.txt; adb exec-out screencap -p > screen-after-failure.png; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" ; echo "===== app crash / JS errors ====="; grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|ReactNative|com.samachar.now|E/unknown" logcat.txt | tail -150; cp -r "$HOME/.maestro/tests" maestro-tests 2>/dev/null; exit 1)
+            maestro test .maestro --format junit --output maestro-report.xml --debug-output maestro-debug || (adb logcat -d > logcat.txt; adb exec-out screencap -p > screen-after-failure.png; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" ; echo '===== on-screen test IDs (resource-id + bounds) ====='; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'resource-id="[a-z-]+-[0-9]+"[^/]*bounds="[^"]+"' | sed -E 's/ (text|class|package|content-desc|checkable|checked|clickable|enabled|focusable|focused|scrollable|long-clickable|password|selected)="[^"]*"//g' | head -40; echo "===== app crash / JS errors ====="; grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|ReactNative|com.samachar.now|E/unknown" logcat.txt | tail -150; cp -r "$HOME/.maestro/tests" maestro-tests 2>/dev/null; exit 1)
 
       - name: Upload test report, screenshots and logs
         if: always()

@@ -124,6 +124,8 @@ export default function HomeScreen() {
           pagingEnabled
           snapToInterval={cardHeight}
           snapToAlignment="start"
+          // Inshorts-style: one swipe = exactly one story, however fast the flick.
+          disableIntervalMomentum
           decelerationRate={Platform.OS === 'ios' ? 'fast' : 0.98}
           showsVerticalScrollIndicator={false}
           removeClippedSubviews
