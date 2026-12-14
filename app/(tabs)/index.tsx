@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   FlatList,
@@ -27,7 +27,16 @@ export default function HomeScreen() {
   const { articles, loading, error, refreshing, refreshNews, markSeen, offline, offlineSavedAt } = useNewsStore();
   const listRef = useRef<FlatList>(null);
 
-  const cardHeight = H - insets.top - TAB_BAR_HEIGHT - APP_HEADER_HEIGHT - CATEGORY_BAR_HEIGHT;
+  // Each card must be exactly as tall as the visible feed area, or paging drifts
+  // (Android edge-to-edge adds a bottom inset under the tab bar; the offline banner
+  // also takes space). Measure the real area; the formula is only a first-frame guess.
+  const [feedHeight, setFeedHeight] = useState(0);
+  const estimated = H - insets.top - insets.bottom - TAB_BAR_HEIGHT - APP_HEADER_HEIGHT - CATEGORY_BAR_HEIGHT;
+  const cardHeight = Math.floor(feedHeight || estimated);
+  const onFeedLayout = useCallback((e: { nativeEvent: { layout: { height: number } } }) => {
+    const h = Math.floor(e.nativeEvent.layout.height);
+    setFeedHeight((prev) => (Math.abs(prev - h) > 1 ? h : prev));
+  }, []);
 
   const newCount = articles.filter((a) => a.isNew).length;
 
@@ -91,7 +100,8 @@ export default function HomeScreen() {
         </Pressable>
       )}
 
-      {/* News feed */}
+      {/* News feed — sized by its real on-screen area */}
+      <View style={styles.feed} onLayout={onFeedLayout}>
       {loading && articles.length === 0 ? (
         <FlatList
           key="skeleton"
@@ -139,6 +149,7 @@ export default function HomeScreen() {
           }
         />
       )}
+      </View>
     </View>
   );
 }
@@ -161,6 +172,9 @@ function ErrorView({ error, onRetry }: { error: string; onRetry: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  feed: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.background,

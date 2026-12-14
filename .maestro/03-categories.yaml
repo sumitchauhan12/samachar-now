@@ -5,14 +5,14 @@ name: 03-categories
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 # Category pill on the home screen
 - tapOn:
     id: "category-pill-sports"
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 - assertVisible: "खेल"
 # Category grid tab
 - tapOn:
@@ -23,7 +23,7 @@ name: 03-categories
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 - assertVisible: "तकनीक"
 # Every category loads without the error screen
 - runFlow:

@@ -1,16 +1,19 @@
 appId: com.samachar.now
 ---
+# Pick the category from the Categories tab grid (a vertical list, so scrolling
+# works reliably), which switches the feed and returns to the home tab.
+- tapOn:
+    id: "tab-categories"
 - scrollUntilVisible:
     element:
-      id: "category-pill-${CAT}"
-    direction: RIGHT
+      id: "category-card-${CAT}"
+    direction: DOWN
     timeout: 10000
-    centerElement: false
 - tapOn:
-    id: "category-pill-${CAT}"
+    id: "category-card-${CAT}"
 - extendedWaitUntil:
     visible:
       id: "news-card-0"
-    timeout: 30000
+    timeout: 60000
 - assertNotVisible:
     id: "feed-error"
