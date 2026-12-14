@@ -11,8 +11,9 @@ name: 02-swipe-feed
     id: "card-counter-0"
     text: "1/.*"
 - swipe:
-    direction: UP
-    duration: 400
+    start: 50%, 75%
+    end: 50%, 25%
+    duration: 300
 - takeScreenshot: 02-after-first-swipe
 - extendedWaitUntil:
     visible:
@@ -21,15 +22,17 @@ name: 02-swipe-feed
 - assertVisible:
     text: "2/.*"
 - swipe:
-    direction: UP
-    duration: 400
+    start: 50%, 75%
+    end: 50%, 25%
+    duration: 300
 - extendedWaitUntil:
     visible:
       id: "card-counter-2"
     timeout: 5000
 - swipe:
-    direction: DOWN
-    duration: 400
+    start: 50%, 25%
+    end: 50%, 75%
+    duration: 300
 - extendedWaitUntil:
     visible:
       id: "card-counter-1"

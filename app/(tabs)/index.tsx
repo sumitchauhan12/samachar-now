@@ -7,7 +7,6 @@ import {
   Text,
   Pressable,
   RefreshControl,
-  Platform,
   ViewToken,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -121,12 +120,10 @@ export default function HomeScreen() {
           renderItem={renderItem}
           keyExtractor={keyExtractor}
           getItemLayout={getItemLayout}
+          // Cards are exactly the feed's measured height, so plain paging gives the
+          // Inshorts feel: one flick = one story, never half a card. (snapToInterval +
+          // disableIntervalMomentum on top of paging made medium swipes snap back.)
           pagingEnabled
-          snapToInterval={cardHeight}
-          snapToAlignment="start"
-          // Inshorts-style: one swipe = exactly one story, however fast the flick.
-          disableIntervalMomentum
-          decelerationRate={Platform.OS === 'ios' ? 'fast' : 0.98}
           showsVerticalScrollIndicator={false}
           removeClippedSubviews
           windowSize={5}
