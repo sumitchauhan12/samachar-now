@@ -59,9 +59,9 @@ jobs:
             mkdir -p shots ; cd shots && (maestro test ../.store-shots/shots.yaml || (sleep 10 ; maestro test ../.store-shots/shots.yaml))
       - name: Commit to store-screenshots branch
         run: |
-          find . -name '[1-6]-*.png' -not -path './node_modules/*' -exec cp {} /tmp/ \; ; ls -l /tmp/*.png
+          mkdir -p "$RUNNER_TEMP/shots" ; sudo find / -xdev -name '[1-6]-*.png' -newer package.json -not -path '*/node_modules/*' 2>/dev/null | tee /dev/stderr | xargs -r -I{} cp {} "$RUNNER_TEMP/shots/" ; ls -l "$RUNNER_TEMP/shots"
           git config user.name "github-actions[bot]" ; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan store-screenshots
-          git rm -rfq --cached . ; mkdir -p store-screenshots ; cp /tmp/[1-6]-*.png store-screenshots/
+          git rm -rfq --cached . ; mkdir -p store-screenshots ; cp "$RUNNER_TEMP"/shots/*.png store-screenshots/
           git add store-screenshots ; git commit -qm "Store screenshots from EAS build ${{ inputs.e2e_build_id }}"
           git push -f origin store-screenshots
