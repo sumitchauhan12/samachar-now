@@ -87,6 +87,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci   # eas-cli reads app.json plugins, which need node_modules
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
@@ -96,6 +98,7 @@ jobs:
         run: |
           URL=$(eas build:view "${{ needs.build.outputs.e2e_id }}" --json | jq -r '.artifacts.buildUrl // .artifacts.applicationArchiveUrl')
           echo "APK: $URL"
+          [ -n "$URL" ] && [ "$URL" != null ] || { echo "::error::No APK URL for build ${{ needs.build.outputs.e2e_id }}"; exit 1; }
           curl -fsSL -o app.apk "$URL"
           ls -l app.apk
 
@@ -145,6 +148,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci   # eas-cli reads app.json plugins, which need node_modules
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
