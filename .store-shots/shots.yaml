@@ -1,0 +1,40 @@
+appId: com.samachar.now
+name: store-screenshots
+---
+# Play Store screenshots (run by .github/workflows/store-screenshots.yml, not part of E2E)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 1-feed
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+    duration: 300
+- waitForAnimationToEnd
+- takeScreenshot: 2-next-story
+- tapOn:
+    id: "tab-categories"
+- waitForAnimationToEnd
+- takeScreenshot: 3-categories
+- tapOn:
+    id: "category-card-sports"
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 4-sports
+- tapOn:
+    id: "bookmark-btn-0"
+- tapOn:
+    id: "tab-bookmarks"
+- waitForAnimationToEnd
+- takeScreenshot: 5-bookmarks
+- tapOn:
+    id: "tab-about"
+- waitForAnimationToEnd
+- takeScreenshot: 6-about
