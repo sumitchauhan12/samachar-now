@@ -85,6 +85,10 @@ export const useNewsStore = create<NewsState>((set, get) => ({
   loadNews: async (categoryId?: string) => {
     const catId = categoryId ?? get().activeCategory;
     const seq = ++requestSeq;
+    if (catId === 'history') { // rendered by HistoryView, which loads its own data
+      set({ articles: [], loading: false, error: null, offline: false });
+      return;
+    }
     set({ loading: true, error: null });
 
     // "New" = ingested after the previous session started and not yet seen.

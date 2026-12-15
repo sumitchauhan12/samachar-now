@@ -10,6 +10,7 @@ import { NewsArticle } from '../types/news';
 import { getCategoryById } from '../constants/categories';
 import { timeAgoHindi } from '../services/newsService';
 import { useNewsStore } from '../store/newsStore';
+import { useRouter } from 'expo-router';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.samachar.now';
 
@@ -32,14 +33,29 @@ export default function NewsCard({ article, index, total }: Props) {
   const fs = CARD_FONT[fontScale];
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = !!article.imageUrl && !imageFailed;
+  const router = useRouter();
+  const isDeep = article.kind === 'deep';
+  const sourceCount = article.sourceCount ?? 1;
+  const verified = sourceCount >= 2;
 
-  const shareText =
-    `*${article.titleHindi}*\n\n${article.summaryHindi}\n\n` +
-    `स्रोत: ${article.source}\n${article.url}\n\n📰 समाचारग्राम ऐप: ${PLAY_STORE_URL}`;
+  const shareText = isDeep
+    ? `📖 *${article.titleHindi}*\n\n${article.summaryHindi}\n\nपूरा विश्लेषण पढ़ें समाचारग्राम ऐप में: ${PLAY_STORE_URL}`
+    : `*${article.titleHindi}*\n\n${article.summaryHindi}\n\n` +
+      `स्रोत: ${article.source}${verified ? ` (+${sourceCount - 1} और प्रकाशकों ने पुष्टि की)` : ''}\n${article.url}\n\n📰 समाचारग्राम ऐप: ${PLAY_STORE_URL}`;
 
   const openSource = useCallback(() => {
+    if (isDeep) return void router.push({ pathname: '/deep', params: { id: article.id } });
     if (article.url) Linking.openURL(article.url).catch(() => {});
-  }, [article.url]);
+  }, [article.url, article.id, isDeep, router]);
+
+  const showSources = useCallback(() => {
+    const list = (article.sources ?? []).map((s) => `✓ ${s.source}`).join('\n');
+    Alert.alert(
+      `${sourceCount} प्रकाशकों ने यह खबर दी है`,
+      `${list}\n\nएक से ज़्यादा स्वतंत्र प्रकाशकों की रिपोर्ट होने से खबर की पुष्टि होती है। "पूरी खबर पढ़ें" से मूल लेख खोलें।`,
+      [{ text: 'ठीक है' }],
+    );
+  }, [article.sources, sourceCount]);
 
   const onBookmark = useCallback(() => {
     tap();
@@ -100,8 +116,20 @@ export default function NewsCard({ article, index, total }: Props) {
 
         <View style={styles.overlayTop}>
           <View style={[styles.categoryChip, { backgroundColor: cat.color }]}>
-            <Text style={styles.categoryText} maxFontSizeMultiplier={M}>{cat.nameHindi}</Text>
+            <Text style={styles.categoryText} maxFontSizeMultiplier={M}>{isDeep ? `📖 विस्तार से · ${cat.nameHindi}` : cat.nameHindi}</Text>
           </View>
+          {verified && !isDeep && (
+            <Pressable
+              testID={`verified-badge-${index}`}
+              onPress={showSources}
+              accessibilityRole="button"
+              accessibilityLabel={`${sourceCount} प्रकाशकों ने पुष्टि की`}
+              style={styles.verifiedBadge}
+            >
+              <MaterialCommunityIcons name="check-decagram" size={16} color={Colors.onDark} />
+              <Text style={styles.verifiedText} maxFontSizeMultiplier={M}>{sourceCount} स्रोत</Text>
+            </Pressable>
+          )}
           {article.isNew && (
             <View style={styles.newBadge}>
               <Text style={styles.newBadgeText} maxFontSizeMultiplier={M}>नया</Text>
@@ -127,7 +155,7 @@ export default function NewsCard({ article, index, total }: Props) {
       {/* ── Meta: AI disclosure, source, time, position ── */}
       <View style={styles.metaRow}>
         <View style={styles.aiTag}>
-          <Text style={styles.aiTagText} maxFontSizeMultiplier={M}>AI सारांश</Text>
+          <Text style={styles.aiTagText} maxFontSizeMultiplier={M}>{isDeep ? 'AI विश्लेषण' : 'AI सारांश'}</Text>
         </View>
         <Text style={styles.meta} numberOfLines={1} maxFontSizeMultiplier={M}>
           स्रोत: <Text style={{ color: cat.color, fontWeight: '700' }}>{article.source}</Text>
@@ -147,9 +175,11 @@ export default function NewsCard({ article, index, total }: Props) {
           accessibilityRole="link"
           android_ripple={{ color: Colors.pressed }}
         >
-          <Text style={styles.readFullLabel} maxFontSizeMultiplier={M}>पूरी खबर पढ़ें  →  </Text>
+          <Text style={styles.readFullLabel} maxFontSizeMultiplier={M}>
+            {isDeep ? 'पूरा विश्लेषण पढ़ें  →  ' : 'पूरी खबर पढ़ें  →  '}
+          </Text>
           <Text style={styles.readFullDomain} numberOfLines={1} maxFontSizeMultiplier={M}>
-            {sourceDomain(article.url)}
+            {isDeep ? `${sourceCount} स्रोतों से` : sourceDomain(article.url)}
           </Text>
         </Pressable>
         <Pressable
@@ -249,6 +279,11 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.chipRing,
   },
   categoryText: { color: Colors.onDark, fontSize: 14, fontWeight: '700' },
+  verifiedBadge: {
+    height: 30, paddingHorizontal: 10, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: Colors.success, borderWidth: 1, borderColor: Colors.chipRing,
+  },
+  verifiedText: { color: Colors.onDark, fontSize: 13, fontWeight: '700' },
   newBadge: {
     height: 30, paddingHorizontal: 10, borderRadius: 15, justifyContent: 'center',
     backgroundColor: Colors.newBadge, borderWidth: 1, borderColor: Colors.chipRing,

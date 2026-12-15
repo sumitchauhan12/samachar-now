@@ -14,6 +14,7 @@ import { useNewsStore } from '../../store/newsStore';
 import NewsCard from '../../components/NewsCard';
 import LoadingCard from '../../components/LoadingCard';
 import CategoryBar from '../../components/CategoryBar';
+import HistoryView from '../../components/HistoryView';
 import { Colors } from '../../constants/colors';
 import { TAB_BAR_HEIGHT, APP_HEADER_HEIGHT, CATEGORY_BAR_HEIGHT, MIN_TAP } from '../../constants/theme';
 import { NewsArticle } from '../../types/news';
@@ -23,7 +24,7 @@ const { height: H } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { articles, loading, error, refreshing, refreshNews, markSeen, offline, offlineSavedAt } = useNewsStore();
+  const { articles, loading, error, refreshing, refreshNews, markSeen, offline, offlineSavedAt, activeCategory } = useNewsStore();
   const listRef = useRef<FlatList>(null);
 
   // Each card must be exactly as tall as the visible feed area, or paging drifts
@@ -101,7 +102,9 @@ export default function HomeScreen() {
 
       {/* News feed — sized by its real on-screen area */}
       <View style={styles.feed} onLayout={onFeedLayout}>
-      {loading && articles.length === 0 ? (
+      {activeCategory === 'history' ? (
+        <HistoryView />
+      ) : loading && articles.length === 0 ? (
         <FlatList
           key="skeleton"
           data={[1, 2, 3]}
@@ -141,9 +144,11 @@ export default function HomeScreen() {
             />
           }
           ListEmptyComponent={
-            <View style={[styles.empty, { height: cardHeight }]}>
-              <Text style={styles.emptyEmoji}>😶</Text>
-              <Text style={styles.emptyText}>कोई समाचार नहीं मिला</Text>
+            <View testID="feed-empty" style={[styles.empty, { height: cardHeight }]}>
+              <Text style={styles.emptyEmoji}>{activeCategory === 'deep' ? '📖' : '😶'}</Text>
+              <Text style={styles.emptyText}>
+                {activeCategory === 'deep' ? 'विस्तार से लेख दिन में कुछ बार आते हैं। थोड़ी देर बाद देखें।' : 'कोई समाचार नहीं मिला'}
+              </Text>
             </View>
           }
         />
@@ -238,6 +243,9 @@ const styles = StyleSheet.create({
   emptyText: {
     color: Colors.textSecondary,
     fontSize: 18,
+    lineHeight: 28,
+    textAlign: 'center',
+    paddingHorizontal: 32,
   },
 
   errorContainer: {

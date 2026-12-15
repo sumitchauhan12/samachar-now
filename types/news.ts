@@ -11,6 +11,23 @@ export interface NewsArticle {
   createdAt?: string;     // when the backend ingested this article
   isBookmarked: boolean;
   isNew?: boolean;        // true if created after user's last visit
+  sources?: SourceRef[];  // every publisher that carried this story (verified badge)
+  sourceCount?: number;
+  kind?: 'brief' | 'deep';
+  bodyHindi?: string;     // in-depth explainer: "## heading\ntext" sections
+}
+
+export interface SourceRef {
+  source: string;
+  url: string;
+}
+
+export interface HistoryItem {
+  year: number;
+  textHindi: string;
+  textEnglish: string;
+  wikiUrl: string | null;
+  imageUrl: string | null;
 }
 
 export interface Category {
