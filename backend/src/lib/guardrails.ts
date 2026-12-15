@@ -131,7 +131,7 @@ export function validateSummary(c: Candidate, sourceText: string): string | null
 
 // ── In-depth explainers (multi-source, longer) ────────────────────────────────
 
-export const DEEP_MIN_WORDS = 330;
+export const DEEP_MIN_WORDS = 300;
 export const DEEP_MAX_WORDS = 720;
 
 export interface DeepCandidate {
