@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NewsArticle, ReportReason } from '../types/news';
+import { NewsArticle, ReportReason, SourceRef, HistoryItem } from '../types/news';
 
 /**
  * All news comes from our backend, which only serves summaries that passed the
@@ -21,6 +21,10 @@ interface BackendRow {
   published_at: string | null;
   created_at: string | null;
   image_url: string | null;
+  sources?: SourceRef[] | null;
+  source_count?: number | null;
+  kind?: 'brief' | 'deep' | null;
+  body_hindi?: string | null;
 }
 
 function toArticle(row: BackendRow): NewsArticle {
@@ -37,6 +41,10 @@ function toArticle(row: BackendRow): NewsArticle {
     createdAt: row.created_at ?? undefined,
     isBookmarked: false,
     isNew: false,
+    sources: row.sources ?? undefined,
+    sourceCount: row.source_count ?? 1,
+    kind: row.kind ?? 'brief',
+    bodyHindi: row.body_hindi ?? undefined,
   };
 }
 
@@ -80,6 +88,24 @@ export async function fetchFeed(categoryId: string, limit = 50): Promise<FeedRes
         if (data?.length) return { articles: data, offline: true, savedAt: ts };
       }
     } catch {}
+    throw err;
+  }
+}
+
+const HISTORY_KEY = 'history_last_good_v1';
+
+/** "आज का इतिहास" for today (India date); falls back to the last copy on the phone. */
+export async function fetchHistory(): Promise<{ items: HistoryItem[]; offline: boolean }> {
+  try {
+    if (!BACKEND_URL) throw new Error('EXPO_PUBLIC_BACKEND_URL is not set');
+    const res = await fetchWithTimeout(`${BACKEND_URL}/api/history`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { items } = (await res.json()) as { items: HistoryItem[] };
+    if (items?.length) AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(items)).catch(() => {});
+    return { items: items ?? [], offline: false };
+  } catch (err) {
+    const raw = await AsyncStorage.getItem(HISTORY_KEY).catch(() => null);
+    if (raw) return { items: JSON.parse(raw) as HistoryItem[], offline: true };
     throw err;
   }
 }

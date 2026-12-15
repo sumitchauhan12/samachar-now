@@ -21,6 +21,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: Colors.background } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="terms" />
+        <Stack.Screen name="deep" />
       </Stack>
     </GestureHandlerRootView>
   );

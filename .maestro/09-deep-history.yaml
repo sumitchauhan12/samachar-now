@@ -1,0 +1,38 @@
+appId: com.samachar.now
+name: 09-deep-history
+---
+# "आज का इतिहास" loads a list; "विस्तार से" shows explainers or a friendly empty state
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0"
+    timeout: 60000
+- tapOn:
+    id: "category-pill-history"
+- extendedWaitUntil:
+    visible:
+      id: "history-item-0|history-empty"
+    timeout: 60000
+- assertVisible: "आज का इतिहास"
+- takeScreenshot: 09-history
+- tapOn:
+    id: "category-pill-deep"
+- extendedWaitUntil:
+    visible:
+      id: "news-card-0|feed-empty"
+    timeout: 60000
+- assertNotVisible:
+    id: "feed-error"
+- runFlow:
+    when:
+      visible:
+        id: "news-card-0"
+    commands:
+      - tapOn:
+          id: "read-full-0"
+      - assertVisible:
+          id: "deep-screen"
+      - tapOn:
+          id: "deep-back"
+- tapOn:
+    id: "category-pill-all"
