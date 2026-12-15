@@ -6,7 +6,16 @@ name: 03-categories
     visible:
       id: "news-card-0"
     timeout: 60000
-# Category pill on the home screen
+# Category pill on the home screen (the bar scrolls sideways; "खेल" may be off-screen)
+- runFlow:
+    when:
+      notVisible:
+        id: "category-pill-sports"
+    commands:
+      - swipe:
+          from:
+            id: "category-pill-history"
+          direction: LEFT
 - tapOn:
     id: "category-pill-sports"
 - extendedWaitUntil:
