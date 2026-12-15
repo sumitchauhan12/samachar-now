@@ -23,7 +23,7 @@ function prompt(title: string, sources: { source: string; body: string }[], sens
 नियम:
 1. केवल नीचे दिए लेखों में लिखे तथ्य। अपनी जानकारी, अनुमान, भविष्यवाणी या राय बिल्कुल नहीं।
 2. 4 से 6 खंड, हर खंड का छोटा शीर्षक। जैसे: "क्या हुआ", "पूरा घटनाक्रम", "पृष्ठभूमि", "किसने क्या कहा", "अहम आंकड़े", "आम लोगों पर असर" — केवल वही जो स्रोतों में हो।
-3. हर खंड 80-130 शब्द। कुल 450-600 शब्द। स्रोतों की हर अहम जानकारी शामिल करें।
+3. हर खंड 80-130 शब्द। कुल 450-600 शब्द — 400 शब्दों से कम बिल्कुल नहीं। स्रोतों की हर अहम जानकारी शामिल करें।
 4. हर संख्या, तारीख, नाम और उद्धरण स्रोत से ही। जहाँ प्रकाशकों की बात अलग हो, लिखें "एक रिपोर्ट के अनुसार"।
 5. आरोप को तथ्य न बनाएं; "शायद", "माना जा रहा है", "हो सकता है" जैसे शब्द नहीं।
 6. शुद्ध, सरल देवनागरी हिंदी। स्रोत के वाक्य हूबहू कॉपी न करें।
@@ -63,7 +63,7 @@ export async function maybeWriteDeepRead(): Promise<string> {
   // Only copies that are clearly the same story (stricter than the feed's grouping),
   // so an explainer never blends a neighbouring story in.
   const lead = storyTokens(brief.title);
-  const tight = brief.sources.filter((s, i) => i === 0 || (!!s.title && sameStory(lead, storyTokens(s.title), undefined, 0.6)));
+  const tight = brief.sources.filter((s, i) => i === 0 || (!s.title || sameStory(lead, storyTokens(s.title), undefined, 0.35)));
   const pages = await Promise.all(tight.slice(0, 3).map(async (s) => ({
     source: s.source, body: (await fetchArticle(s.url))?.body ?? '',
   })));
