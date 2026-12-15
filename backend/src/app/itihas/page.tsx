@@ -29,10 +29,13 @@ export default async function HistoryPage() {
         {(items ?? []).map((it, i) => (
           <div className="hist" key={i}>
             <div className="year">{it.year}</div>
-            <div className="t">
-              {it.textHindi}
-              {it.wikiUrl ? <div className="small"><a href={it.wikiUrl} rel="noopener" target="_blank">विकिपीडिया पर और जानें →</a></div> : null}
-            </div>
+            {it.wikiUrl ? (
+              <a className="t" href={it.wikiUrl} rel="noopener" target="_blank" style={{ color: 'inherit', textDecoration: 'none' }}>
+                {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 10, marginBottom: 8 }} /> : null}
+                {it.textHindi}
+                <div className="small" style={{ color: 'var(--accent)' }}>विकिपीडिया पर और जानें →</div>
+              </a>
+            ) : <div className="t">{it.textHindi}</div>}
           </div>
         ))}
         <p className="small">स्रोत: विकिपीडिया (CC BY-SA 4.0)। अनुवाद AI की मदद से; हर संख्या मूल लेख से मिलाई गई है।</p>

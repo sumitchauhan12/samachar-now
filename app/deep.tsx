@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Linking, Image, Share } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +25,7 @@ export default function DeepScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { articles, bookmarkedArticles, fontScale } = useNewsStore();
+  const [imageFailed, setImageFailed] = useState(false);
   const article = [...articles, ...bookmarkedArticles].find((a) => a.id === id);
   const size = fontScale === 'xlarge' ? 22 : fontScale === 'large' ? 20.5 : 19;
 
@@ -40,6 +41,7 @@ export default function DeepScreen() {
   }
 
   const parts = sections(article.bodyHindi);
+  const words = article.bodyHindi.split(/\s+/).length;
   const share = () => {
     const text = parts.map((p) => `${p.heading ? `*${p.heading}*\n` : ''}${p.text}`).join('\n\n');
     Share.share({
@@ -51,15 +53,21 @@ export default function DeepScreen() {
     <View testID="deep-screen" style={[styles.container, { paddingTop: insets.top }]}>
       <Header onBack={goBack} onShare={share} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        {article.imageUrl ? (
-          <Image source={{ uri: article.imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
+        {article.imageUrl && !imageFailed ? (
+          <Image
+            source={{ uri: article.imageUrl }}
+            style={styles.image}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
+            accessibilityIgnoresInvertColors
+          />
         ) : null}
         <View style={styles.kicker}>
           <Text style={styles.kickerText}>📖 विस्तार से</Text>
         </View>
         <Text style={styles.title}>{article.titleHindi}</Text>
         <Text style={styles.meta}>
-          {article.sourceCount ?? 1} प्रकाशकों की रिपोर्ट पर आधारित · {timeAgoHindi(article.publishedAt)}
+          {article.sourceCount ?? 1} प्रकाशकों की रिपोर्ट पर आधारित · पढ़ने में {Math.max(1, Math.round(words / 180))} मिनट · {timeAgoHindi(article.publishedAt)}
         </Text>
 
         {parts.map((p, i) => (

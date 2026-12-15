@@ -116,18 +116,18 @@ import { categoryFromUrl } from './sources';
 const sec = (n: number, extra = '') => ({ heading: 'क्या हुआ', text: (`भारत और अमेरिका ने व्यापार समझौते पर हस्ताक्षर किए और इससे किसानों को नए बाज़ार मिलेंगे ${extra} `).repeat(n).trim() });
 const deepSrc = 'भारत अमेरिका व्यापार समझौता 17 प्रतिशत टैरिफ किसानों';
 test('deep: accepts grounded multi-section explainer', () => {
-  assert.equal(validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(5), sec(5), sec(5)] }, deepSrc), null);
+  assert.equal(validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(7), sec(7), sec(7), sec(7)] }, deepSrc), null);
 });
 test('deep: rejects ungrounded number', () => {
-  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(5, '25 प्रतिशत'), sec(5), sec(5)] }, deepSrc);
+  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(7, '25 प्रतिशत'), sec(7), sec(7), sec(7)] }, deepSrc);
   assert.ok(r && r.startsWith('ungrounded'), String(r));
 });
 test('deep: rejects too short', () => {
-  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(2), sec(2)] }, deepSrc);
+  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(3), sec(3), sec(3)] }, deepSrc);
   assert.ok(r && r.startsWith('deep words'), String(r));
 });
 test('deep: rejects speculation', () => {
-  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(5, 'शायद'), sec(5), sec(5)] }, deepSrc);
+  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(7, 'शायद'), sec(7), sec(7), sec(7)] }, deepSrc);
   assert.equal(r, 'speculation');
 });
 test('history: grounded translation passes, invented number fails', () => {

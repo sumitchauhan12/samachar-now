@@ -10,6 +10,22 @@ import type { HistoryItem } from '../types/news';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.samachar.now';
 const VIOLET = '#5B21B6';
+// Wikimedia's image servers refuse Android's default downloader; identify the app politely.
+const WIKI_IMAGE_HEADERS = { 'User-Agent': 'SamacharGram/1.4 (+https://sumitchauhan12.github.io/samachar-now/)' };
+
+function HistoryImage({ uri }: { uri: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null; // never leave an empty photo box
+  return (
+    <Image
+      source={{ uri, headers: WIKI_IMAGE_HEADERS }}
+      style={styles.thumb}
+      resizeMode="cover"
+      onError={() => setFailed(true)}
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
 
 function todayHindi(): string {
   try {
@@ -88,10 +104,17 @@ export default function HistoryView() {
             {index < items.length - 1 && <View style={styles.line} />}
           </View>
           <View style={styles.cardBody}>
-            {item.imageUrl ? (
-              <Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="cover" accessibilityIgnoresInvertColors />
-            ) : null}
-            <Text style={styles.text}>{item.textHindi}</Text>
+            <Pressable
+              testID={`history-open-${index}`}
+              disabled={!item.wikiUrl}
+              onPress={() => item.wikiUrl && Linking.openURL(item.wikiUrl).catch(() => {})}
+              accessibilityRole={item.wikiUrl ? 'link' : undefined}
+              accessibilityHint="विकिपीडिया पर पूरी जानकारी खोलें"
+              style={({ pressed }) => [styles.cardTap, pressed && styles.pressed]}
+            >
+              {item.imageUrl ? <HistoryImage uri={item.imageUrl} /> : null}
+              <Text style={styles.text}>{item.textHindi}</Text>
+            </Pressable>
             <View style={styles.actions}>
               {item.wikiUrl ? (
                 <Pressable
@@ -136,7 +159,8 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: Colors.surfaceRaised, borderRadius: 14, borderWidth: 1,
     borderColor: Colors.border, padding: 14, marginBottom: 14,
   },
-  thumb: { width: '100%', height: 140, borderRadius: 10, marginBottom: 10, backgroundColor: Colors.surface },
+  cardTap: { borderRadius: 10 },
+  thumb: { width: '100%', height: 160, borderRadius: 10, marginBottom: 10, backgroundColor: Colors.surface },
   text: { fontSize: 18, lineHeight: 30, color: Colors.text },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   action: {
