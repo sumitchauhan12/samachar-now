@@ -27,6 +27,9 @@ const SOURCE_NAMES: Record<string, string> = {
   'amarujala.com': 'अमर उजाला',
   'feeds.bbci.co.uk': 'BBC हिंदी',
   'bbc.com': 'BBC हिंदी',
+  'abplive.com': 'ABP न्यूज़',
+  'aajtak.in': 'आज तक',
+  'tv9hindi.com': 'TV9 भारतवर्ष',
 };
 
 // Decode HTML entities then strip all tags → plain text
