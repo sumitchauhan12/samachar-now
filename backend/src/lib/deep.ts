@@ -84,15 +84,33 @@ export async function maybeWriteDeepRead(): Promise<string> {
   if (sens.sexualViolence || sens.minor) extra.push('पीड़ित या नाबालिग की पहचान बताने वाली कोई जानकारी न लिखें।');
   if (sens.communal) extra.push('किसी धर्म या समुदाय को दोष न दें; केवल आधिकारिक बयान।');
 
-  const r = await callGroqJson(prompt(brief.title, usable, extra), 2600);
-  if (!r.ok) {
-    if (r.retryAfterMs !== undefined || /^groq/.test(r.reason)) return `skipped: ${r.reason}`; // retry next run
-    return reject(r.reason);
+  // One corrective retry: tell the model exactly which check failed. The same checks
+  // then apply in full — a retry never loosens them.
+  const fixHint = (why: string): string => {
+    if (why.startsWith('ungrounded numbers')) {
+      return `पिछले प्रयास में ये संख्याएँ/साल थे जो किसी स्रोत लेख में नहीं हैं: ${why.split(':')[1]}. इन्हें हटाएँ; केवल स्रोतों में लिखी संख्याएँ।`;
+    }
+    if (why.startsWith('deep words')) return `पिछला प्रयास बहुत छोटा/लंबा था (${why}). कुल 450-600 शब्द लिखें।`;
+    if (why === 'thin section') return 'हर खंड कम से कम 80 शब्दों का हो।';
+    if (why === 'speculation') return '"शायद", "हो सकता है", "माना जा रहा है" जैसे शब्द बिल्कुल न लिखें।';
+    if (why === 'copied verbatim') return 'स्रोत के वाक्य हूबहू न लिखें; अपने शब्दों में लिखें।';
+    return `पिछला प्रयास इस जांच में असफल रहा: ${why}. इसे ठीक करें।`;
+  };
+  let out: (DeepCandidate & { skip?: boolean; reason?: string }) | null = null;
+  let why: string | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const p = prompt(brief.title, usable, extra) + (attempt && why ? `\n\nसुधार ज़रूरी: ${fixHint(why)}` : '');
+    const r = await callGroqJson(p, 2600);
+    if (!r.ok) {
+      if (r.retryAfterMs !== undefined || /^groq/.test(r.reason)) return `skipped: ${r.reason}`; // retry next run
+      return reject(r.reason);
+    }
+    out = r.json as unknown as DeepCandidate & { skip?: boolean; reason?: string };
+    if (out.skip) return reject(`model skip: ${out.reason ?? ''}`);
+    why = validateDeep(out, `${brief.title} ${combined}`);
+    if (!why) break;
   }
-  const out = r.json as unknown as DeepCandidate & { skip?: boolean; reason?: string };
-  if (out.skip) return reject(`model skip: ${out.reason ?? ''}`);
-  const why = validateDeep(out, `${brief.title} ${combined}`);
-  if (why) return reject(why);
+  if (why || !out) return reject(why ?? 'no output');
 
   let body = out.sections.map((s) => `## ${s.heading.trim()}\n${s.text.trim()}`).join('\n\n');
   if (sens.suicide) body += `\n\n${SUICIDE_HELPLINE_LINE}`;
