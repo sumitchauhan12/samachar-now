@@ -128,3 +128,32 @@ export function validateSummary(c: Candidate, sourceText: string): string | null
   if (verbatimShare(sum, sourceText) > 0.5) return 'copied verbatim';
   return null;
 }
+
+// ── In-depth explainers (multi-source, longer) ────────────────────────────────
+
+export const DEEP_MIN_WORDS = 170;
+export const DEEP_MAX_WORDS = 380;
+
+export interface DeepCandidate {
+  titleHindi: string;
+  sections: { heading: string; text: string }[];
+}
+
+/** Same rules as briefs, scaled up: every number must appear in one of the source articles. */
+export function validateDeep(c: DeepCandidate, combinedSources: string): string | null {
+  const title = c.titleHindi?.trim() ?? '';
+  if (title.length < 10 || title.length > 140) return 'title length';
+  if (devanagariRatio(title) < 0.6) return 'title not Hindi';
+  if (!Array.isArray(c.sections) || c.sections.length < 2 || c.sections.length > 5) return 'sections';
+  const text = c.sections.map((s) => `${s.heading ?? ''} ${s.text ?? ''}`).join(' ');
+  if (c.sections.some((s) => !s.text || countWords(s.text) < 25)) return 'thin section';
+  const words = countWords(c.sections.map((s) => s.text).join(' '));
+  if (words < DEEP_MIN_WORDS || words > DEEP_MAX_WORDS) return `deep words=${words}`;
+  if (devanagariRatio(text) < 0.7) return 'not Hindi';
+  if (SPECULATION_RE.test(text)) return 'speculation';
+  if (META_RE.test(text)) return 'meta text';
+  const missing = ungroundedNumbers(`${title} ${text}`, combinedSources);
+  if (missing.length) return `ungrounded numbers: ${missing.join(',')}`;
+  if (verbatimShare(text, combinedSources) > 0.35) return 'copied verbatim';
+  return null;
+}

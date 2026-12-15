@@ -13,7 +13,7 @@ const STALE_AFTER_MIN = 40;
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get('category') || 'all';
-  if (category !== 'all' && !CATEGORY_IDS.includes(category)) {
+  if (category !== 'all' && category !== 'deep' && !(CATEGORY_IDS as readonly string[]).includes(category)) {
     return NextResponse.json({ error: 'Unknown category' }, { status: 400 });
   }
   const rawLimit = Number(req.nextUrl.searchParams.get('limit') || '50');
@@ -27,22 +27,30 @@ export async function GET(req: NextRequest) {
       ? await db`
           WITH ranked AS (
             SELECT id, url, category, title, title_hindi, summary_hindi, source,
-                   published_at, created_at, image_url,
+                   published_at, created_at, image_url, sources, source_count, kind,
                    ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) AS rn
             FROM articles
-            WHERE status = 'published' AND report_count < ${HIDE_AFTER_REPORTS}
+            WHERE status = 'published' AND kind = 'brief' AND report_count < ${HIDE_AFTER_REPORTS}
           )
           SELECT id, url, category, title, title_hindi, summary_hindi, source,
-                 published_at, created_at, image_url
+                 published_at, created_at, image_url, sources, source_count, kind
           FROM ranked
-          WHERE rn <= 8
+          WHERE rn <= 10
           ORDER BY COALESCE(published_at, created_at) DESC
+          LIMIT ${limit}`
+      : category === 'deep'
+      ? await db`
+          SELECT id, url, category, title, title_hindi, summary_hindi, body_hindi, source,
+                 published_at, created_at, image_url, sources, source_count, kind
+          FROM articles
+          WHERE status = 'published' AND kind = 'deep' AND report_count < ${HIDE_AFTER_REPORTS}
+          ORDER BY created_at DESC
           LIMIT ${limit}`
       : await db`
           SELECT id, url, category, title, title_hindi, summary_hindi, source,
-                 published_at, created_at, image_url
+                 published_at, created_at, image_url, sources, source_count, kind
           FROM articles
-          WHERE status = 'published' AND report_count < ${HIDE_AFTER_REPORTS}
+          WHERE status = 'published' AND kind = 'brief' AND report_count < ${HIDE_AFTER_REPORTS}
             AND category = ${category}
           ORDER BY COALESCE(published_at, created_at) DESC
           LIMIT ${limit}`;
@@ -67,7 +75,7 @@ async function maybeRefreshInBackground(db: ReturnType<typeof getDb>) {
   try {
     const [row] = (await db`
       SELECT EXTRACT(EPOCH FROM (NOW() - MAX(created_at))) / 60 AS age_min
-      FROM articles WHERE status = 'published'`) as { age_min: number | null }[];
+      FROM articles WHERE status = 'published' AND kind = 'brief'`) as { age_min: number | null }[];
     const age = row?.age_min == null ? Infinity : Number(row.age_min);
     if (age < STALE_AFTER_MIN) return;
     if (!(await tryAcquireRefreshLock())) return;

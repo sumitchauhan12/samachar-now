@@ -6,7 +6,7 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start",
-    "test": "npx tsx src/lib/rss.test.ts && npx tsx src/lib/guardrails.test.ts"
+    "test": "npx tsx src/lib/rss.test.ts && npx tsx src/lib/guardrails.test.ts && npx tsx src/lib/cluster.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",

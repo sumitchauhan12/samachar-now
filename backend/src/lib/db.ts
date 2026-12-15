@@ -31,6 +31,18 @@ export function initSchema(): Promise<void> {
       await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS status TEXT`;
       await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS reject_reason TEXT`;
       await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS report_count INT NOT NULL DEFAULT 0`;
+      // v3: multi-publisher verification + in-depth explainers
+      await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS sources JSONB`;
+      await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS source_count INT NOT NULL DEFAULT 1`;
+      await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'brief'`;
+      await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS body_hindi TEXT`;
+      await db`
+        CREATE TABLE IF NOT EXISTS history_days (
+          day         TEXT PRIMARY KEY,
+          items       JSONB NOT NULL,
+          created_at  TIMESTAMPTZ DEFAULT NOW()
+        )
+      `;
       await db`
         CREATE INDEX IF NOT EXISTS idx_articles_category_created
           ON articles(category, created_at DESC)

@@ -108,5 +108,47 @@ test('falls back to og:description + paragraphs', () => {
   assert.equal(r.imageUrl, 'https://img.example/og.jpg');
 });
 
+// ── deep explainers + history ─────────────────────────────────────────────────
+import { validateDeep } from './guardrails';
+import { validateHistoryText, pickEvents, istDayKey } from './history';
+import { categoryFromUrl } from './sources';
+
+const sec = (n: number, extra = '') => ({ heading: 'क्या हुआ', text: (`भारत और अमेरिका ने व्यापार समझौते पर हस्ताक्षर किए और इससे किसानों को नए बाज़ार मिलेंगे ${extra} `).repeat(n).trim() });
+const deepSrc = 'भारत अमेरिका व्यापार समझौता 17 प्रतिशत टैरिफ किसानों';
+test('deep: accepts grounded multi-section explainer', () => {
+  assert.equal(validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(5), sec(5), sec(5)] }, deepSrc), null);
+});
+test('deep: rejects ungrounded number', () => {
+  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(5, '25 प्रतिशत'), sec(5), sec(5)] }, deepSrc);
+  assert.ok(r && r.startsWith('ungrounded'), String(r));
+});
+test('deep: rejects too short', () => {
+  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(2), sec(2)] }, deepSrc);
+  assert.ok(r && r.startsWith('deep words'), String(r));
+});
+test('deep: rejects speculation', () => {
+  const r = validateDeep({ titleHindi: 'भारत-अमेरिका व्यापार समझौता: पूरी तस्वीर', sections: [sec(5, 'शायद'), sec(5), sec(5)] }, deepSrc);
+  assert.equal(r, 'speculation');
+});
+test('history: grounded translation passes, invented number fails', () => {
+  const en = 'Indian astronaut Rakesh Sharma flew aboard Soyuz T-11 for 8 days.';
+  assert.equal(validateHistoryText('भारतीय अंतरिक्ष यात्री राकेश शर्मा ने सोयुज टी-11 में 8 दिन की उड़ान भरी।', en, 1984), null);
+  assert.ok(validateHistoryText('भारतीय अंतरिक्ष यात्री राकेश शर्मा ने सोयुज टी-11 में 9 दिन की उड़ान भरी।', en, 1984));
+});
+test('history: India-related events picked first', () => {
+  const ev = (text: string, year: number) => ({ text, year });
+  const p = pickEvents([ev('Moon landing happens', 1969), ev('Delhi becomes capital of India', 1911)], [], []);
+  assert.equal(p.length, 2);
+  assert.ok(p.some((e) => e.year === 1911));
+});
+test('history: IST day key', () => {
+  assert.equal(istDayKey(new Date('2026-12-14T19:00:00Z')), '12-15');
+});
+test('sources: auto category from URL path', () => {
+  assert.equal(categoryFromUrl('https://www.aajtak.in/sports/cricket/story/x-123'), 'sports');
+  assert.equal(categoryFromUrl('https://www.aajtak.in/religion/story/x'), null);
+  assert.equal(categoryFromUrl('https://www.bbc.com/hindi/articles/c123'), 'india');
+});
+
 console.log(`\n${passed + failed} tests: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);
