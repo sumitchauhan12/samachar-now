@@ -25,3 +25,4 @@ for (const g of multi.slice(0, 40)) {
   console.log(`\n== ${new Set(g.map((i) => uniq[i].source)).size} sources`);
   for (const i of g) console.log(`   [${uniq[i].source}|${uniq[i].category}] ${uniq[i].title}`);
 }
+console.log('TITLES_JSON ' + JSON.stringify(uniq.map((a) => [a.source, a.category, a.title])));

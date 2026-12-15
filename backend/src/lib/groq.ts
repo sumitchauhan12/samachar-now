@@ -57,28 +57,28 @@ ${extra.map((e, i) => `${8 + i}. ${e}`).join('\n')}
 ${sourceText.slice(0, 1800)}`;
 }
 
-export async function summarize(
-  title: string,
-  sourceText: string,
-  sensitivity: Sensitivity
-): Promise<SummaryOutcome> {
+export type GroqJson =
+  | { ok: true; json: Record<string, unknown> }
+  | { ok: false; reason: string; retryAfterMs?: number };
+
+/** One JSON-mode chat call. 429s come back with retryAfterMs so callers can back off. */
+export async function callGroqJson(prompt: string, maxTokens = 600): Promise<GroqJson> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return { ok: false, reason: 'GROQ_API_KEY missing' };
-
   try {
     const res = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: MODEL,
-        messages: [{ role: 'user', content: buildPrompt(title, sourceText, sensitivity) }],
+        messages: [{ role: 'user', content: prompt }],
         temperature: 0.2,
         // reasoning models spend tokens thinking before the JSON answer
-        max_tokens: IS_REASONING ? 1200 : 600,
+        max_tokens: IS_REASONING ? maxTokens + 600 : maxTokens,
         ...(IS_REASONING ? { reasoning_effort: 'low' } : {}),
         response_format: { type: 'json_object' },
       }),
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(45000),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
@@ -93,13 +93,21 @@ export async function summarize(
     }
     const data = await res.json();
     const text: string = data?.choices?.[0]?.message?.content ?? '';
-    const parsed = JSON.parse(text) as {
-      skip?: boolean; reason?: string; titleHindi?: string; summaryHindi?: string;
-    };
-    if (parsed.skip) return { ok: false, reason: `model skip: ${parsed.reason ?? ''}` };
-    if (!parsed.titleHindi || !parsed.summaryHindi) return { ok: false, reason: 'empty output' };
-    return { ok: true, titleHindi: parsed.titleHindi.trim(), summaryHindi: parsed.summaryHindi.trim() };
+    return { ok: true, json: JSON.parse(text) };
   } catch (e) {
     return { ok: false, reason: `groq error: ${String(e).slice(0, 80)}` };
   }
+}
+
+export async function summarize(
+  title: string,
+  sourceText: string,
+  sensitivity: Sensitivity
+): Promise<SummaryOutcome> {
+  const r = await callGroqJson(buildPrompt(title, sourceText, sensitivity), 600);
+  if (!r.ok) return r;
+  const parsed = r.json as { skip?: boolean; reason?: string; titleHindi?: string; summaryHindi?: string };
+  if (parsed.skip) return { ok: false, reason: `model skip: ${parsed.reason ?? ''}` };
+  if (!parsed.titleHindi || !parsed.summaryHindi) return { ok: false, reason: 'empty output' };
+  return { ok: true, titleHindi: parsed.titleHindi.trim(), summaryHindi: parsed.summaryHindi.trim() };
 }
