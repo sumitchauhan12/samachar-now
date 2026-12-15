@@ -1,6 +1,6 @@
 /** Probe candidate RSS feeds: item count, newest item age, and whether article text extracts. */
-import { parseItems } from '../src/lib/rss';
-import { extractFromHtml } from '../src/lib/extract';
+import { parseItems } from '../src/lib/rss.ts';
+import { extractFromHtml } from '../src/lib/extract.ts';
 
 const UA = 'Mozilla/5.0 (compatible; SamacharGramBot/2.0; +https://sumitchauhan12.github.io/samachar-now/)';
 const urls = process.argv.slice(2).length ? process.argv.slice(2) : (await import('fs')).readFileSync('scripts/candidates.txt','utf8').split('\n').map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));

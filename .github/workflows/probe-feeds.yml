@@ -15,4 +15,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: npx tsx scripts/probe-feeds.ts ${{ inputs.urls }}
+      - run: npx tsx scripts/probe-feeds.mts ${{ inputs.urls }}
