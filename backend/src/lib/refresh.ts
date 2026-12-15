@@ -18,7 +18,7 @@ const MAX_SUMMARIES_PER_RUN = 18;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export interface SourceRef { source: string; url: string }
+export interface SourceRef { source: string; url: string; title?: string }
 
 async function fetchFeed(feed: Feed): Promise<{ items: RawArticle[]; status: string }> {
   try {
@@ -45,7 +45,7 @@ const priority = (a: RawArticle) => SOURCE_PRIORITY[a.source] ?? 9;
 export function distinctSources(items: RawArticle[]): SourceRef[] {
   const seen = new Map<string, SourceRef>();
   for (const a of [...items].sort((x, y) => priority(x) - priority(y))) {
-    if (!seen.has(a.source)) seen.set(a.source, { source: a.source, url: a.url });
+    if (!seen.has(a.source)) seen.set(a.source, { source: a.source, url: a.url, title: a.title });
   }
   return [...seen.values()];
 }

@@ -102,7 +102,7 @@ export function parseItems(xml: string, category: string, feedUrl: string): RawA
 
     const title = cleanTitle(htmlToPlain(rawTitle));
     const desc = htmlToPlain(rawDesc);
-    const url = link.trim();
+    const url = link.trim().replace(/&amp;/gi, '&');
 
     if (title.length < 15 || !url.startsWith('http')) continue;
     if (/sponsored|advertisement|प्रायोजित/i.test(title)) continue;
