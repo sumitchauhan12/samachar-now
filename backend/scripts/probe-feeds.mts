@@ -21,6 +21,8 @@ for (const u of urls) {
     for (const it of items.slice(0, 3)) {
       try { const p = await get(it.url); bodies.push(p.text ? extractFromHtml(p.text).body.length : -p.status); } catch { bodies.push(-1); }
     }
-    console.log(`${f.status}\titems=${items.length}\t24h=${last24}\tnewest=${ageH}h\tbody=${bodies.join(',')}\tsrc=${items[0]?.source ?? ''}\t${u}`);
+    const rawDate=(f.text.match(/<(pubDate|dc:date|updated|published)>([^<]+)</)||[])[2]??'-';
+    const paths=[...new Set(items.slice(0,40).map(i=>{try{return new URL(i.url).pathname.split('/')[1]}catch{return ''}}))].slice(0,12).join(',');
+    console.log(`${f.status}\traw=${rawDate}\tpaths=${paths}\t${f.status}\titems=${items.length}\t24h=${last24}\tnewest=${ageH}h\tbody=${bodies.join(',')}\tsrc=${items[0]?.source ?? ''}\t${u}`);
   } catch (e) { console.log(`ERR\t${String(e).slice(0,60)}\t${u}`); }
 }
