@@ -21,7 +21,7 @@ jobs:
           curl -sf -X POST "${{ secrets.BACKEND_URL }}/api/cron/refresh" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            --retry 2 --retry-delay 5
+            --retry 2 --retry-delay 5 --max-time 310 | tee refresh.json | head -c 1500
 
       # GitHub auto-disables scheduled workflows after 60 days without repo
       # activity. That silently froze the news feed on 17 Aug 2026.

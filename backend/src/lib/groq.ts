@@ -85,7 +85,7 @@ export async function callGroqJson(prompt: string, maxTokens = 600): Promise<Gro
       if (res.status === 429) {
         return {
           ok: false,
-          reason: 'groq rate limited',
+          reason: `groq rate limited: ${body.match(/"message":\s*"([^"]{0,160})/)?.[1] ?? ''}`,
           retryAfterMs: parseRetryAfterMs(body, res.headers.get('retry-after')),
         };
       }
