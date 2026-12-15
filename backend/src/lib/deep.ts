@@ -10,6 +10,7 @@ import { fetchArticle } from './extract';
 import { callGroqJson } from './groq';
 import { detectSensitivity, validateDeep, type DeepCandidate, SUICIDE_HELPLINE_LINE } from './guardrails';
 import type { SourceRef } from './refresh';
+import { storyTokens, sameStory } from './cluster';
 
 /** At most this many explainers per rolling 24h, and at least this gap between them. */
 const DEEP_PER_DAY = 5;
@@ -59,7 +60,11 @@ export async function maybeWriteDeepRead(): Promise<string> {
     }[];
   if (!brief) return 'no multi-source story';
 
-  const pages = await Promise.all(brief.sources.slice(0, 3).map(async (s) => ({
+  // Only copies that are clearly the same story (stricter than the feed's grouping),
+  // so an explainer never blends a neighbouring story in.
+  const lead = storyTokens(brief.title);
+  const tight = brief.sources.filter((s, i) => i === 0 || (!!s.title && sameStory(lead, storyTokens(s.title), undefined, 0.6)));
+  const pages = await Promise.all(tight.slice(0, 3).map(async (s) => ({
     source: s.source, body: (await fetchArticle(s.url))?.body ?? '',
   })));
   const usable = pages.filter((p) => p.body.length >= 400);

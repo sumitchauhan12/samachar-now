@@ -54,14 +54,14 @@ export function buildIdf(sets: Set<string>[]): Idf {
 
 const flatIdf: Idf = () => 1;
 
-export function sameStory(a: Set<string>, b: Set<string>, idf: Idf = flatIdf): boolean {
+export function sameStory(a: Set<string>, b: Set<string>, idf: Idf = flatIdf, threshold = 0.4): boolean {
   let shared = 0;
   let sharedW = 0;
   for (const t of a) if (b.has(t)) { shared++; sharedW += idf(t); }
   if (shared < 3) return false;
   const w = (s: Set<string>) => { let x = 0; for (const t of s) x += idf(t); return x; };
   const minW = Math.min(w(a), w(b));
-  return minW > 0 && sharedW / minW >= 0.4;
+  return minW > 0 && sharedW / minW >= threshold;
 }
 
 /**
