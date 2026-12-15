@@ -4,6 +4,13 @@ appId: com.samachar.now
 # works reliably), which switches the feed and returns to the home tab.
 - tapOn:
     id: "tab-categories"
+# The grid keeps its scroll position between visits: look up first, then down.
+- scrollUntilVisible:
+    element:
+      id: "category-card-${CAT}"
+    direction: UP
+    timeout: 6000
+    optional: true
 - scrollUntilVisible:
     element:
       id: "category-card-${CAT}"
