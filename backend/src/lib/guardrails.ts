@@ -131,8 +131,8 @@ export function validateSummary(c: Candidate, sourceText: string): string | null
 
 // ── In-depth explainers (multi-source, longer) ────────────────────────────────
 
-export const DEEP_MIN_WORDS = 170;
-export const DEEP_MAX_WORDS = 380;
+export const DEEP_MIN_WORDS = 330;
+export const DEEP_MAX_WORDS = 720;
 
 export interface DeepCandidate {
   titleHindi: string;
@@ -144,9 +144,9 @@ export function validateDeep(c: DeepCandidate, combinedSources: string): string 
   const title = c.titleHindi?.trim() ?? '';
   if (title.length < 10 || title.length > 140) return 'title length';
   if (devanagariRatio(title) < 0.6) return 'title not Hindi';
-  if (!Array.isArray(c.sections) || c.sections.length < 2 || c.sections.length > 5) return 'sections';
+  if (!Array.isArray(c.sections) || c.sections.length < 3 || c.sections.length > 7) return 'sections';
   const text = c.sections.map((s) => `${s.heading ?? ''} ${s.text ?? ''}`).join(' ');
-  if (c.sections.some((s) => !s.text || countWords(s.text) < 25)) return 'thin section';
+  if (c.sections.some((s) => !s.text || countWords(s.text) < 40)) return 'thin section';
   const words = countWords(c.sections.map((s) => s.text).join(' '));
   if (words < DEEP_MIN_WORDS || words > DEEP_MAX_WORDS) return `deep words=${words}`;
   if (devanagariRatio(text) < 0.7) return 'not Hindi';

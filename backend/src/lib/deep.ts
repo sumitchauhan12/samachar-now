@@ -13,17 +13,17 @@ import type { SourceRef } from './refresh';
 import { storyTokens, sameStory } from './cluster';
 
 /** At most this many explainers per rolling 24h, and at least this gap between them. */
-const DEEP_PER_DAY = 5;
-const MIN_GAP_HOURS = 2;
+const DEEP_PER_DAY = 6;
+const MIN_GAP_HOURS = 1.5;
 
 function prompt(title: string, sources: { source: string; body: string }[], sensitive: string[]): string {
   return `आप एक अनुभवी हिंदी समाचार संपादक हैं। नीचे एक ही खबर पर ${sources.length} अलग-अलग प्रकाशकों के लेख हैं।
-इनसे "विस्तार से" नाम का 200-300 शब्दों का व्याख्यात्मक लेख लिखें, जो पाठक को पूरी तस्वीर समझाए।
+इनसे "विस्तार से" नाम का 450-600 शब्दों का गहरा, व्याख्यात्मक लेख लिखें, जो पाठक को पूरी तस्वीर समझाए — क्या हुआ, क्यों अहम है, पृष्ठभूमि, किसने क्या कहा और अहम आंकड़े।
 
 नियम:
 1. केवल नीचे दिए लेखों में लिखे तथ्य। अपनी जानकारी, अनुमान, भविष्यवाणी या राय बिल्कुल नहीं।
-2. 3 या 4 खंड, हर खंड का छोटा शीर्षक। जैसे: "क्या हुआ", "पृष्ठभूमि", "किसने क्या कहा", "अहम आंकड़े" — जो स्रोतों में हो।
-3. हर खंड 50-90 शब्द। कुल 200-300 शब्द।
+2. 4 से 6 खंड, हर खंड का छोटा शीर्षक। जैसे: "क्या हुआ", "पूरा घटनाक्रम", "पृष्ठभूमि", "किसने क्या कहा", "अहम आंकड़े", "आम लोगों पर असर" — केवल वही जो स्रोतों में हो।
+3. हर खंड 80-130 शब्द। कुल 450-600 शब्द। स्रोतों की हर अहम जानकारी शामिल करें।
 4. हर संख्या, तारीख, नाम और उद्धरण स्रोत से ही। जहाँ प्रकाशकों की बात अलग हो, लिखें "एक रिपोर्ट के अनुसार"।
 5. आरोप को तथ्य न बनाएं; "शायद", "माना जा रहा है", "हो सकता है" जैसे शब्द नहीं।
 6. शुद्ध, सरल देवनागरी हिंदी। स्रोत के वाक्य हूबहू कॉपी न करें।
@@ -34,7 +34,7 @@ ${sensitive.map((s, i) => `${7 + i}. ${s}`).join('\n')}
 
 खबर: ${title.slice(0, 200)}
 
-${sources.map((s, i) => `--- लेख ${i + 1} (${s.source}) ---\n${s.body.slice(0, 1400)}`).join('\n\n')}`;
+${sources.map((s, i) => `--- लेख ${i + 1} (${s.source}) ---\n${s.body.slice(0, 2600)}`).join('\n\n')}`;
 }
 
 export async function maybeWriteDeepRead(): Promise<string> {
@@ -84,7 +84,7 @@ export async function maybeWriteDeepRead(): Promise<string> {
   if (sens.sexualViolence || sens.minor) extra.push('पीड़ित या नाबालिग की पहचान बताने वाली कोई जानकारी न लिखें।');
   if (sens.communal) extra.push('किसी धर्म या समुदाय को दोष न दें; केवल आधिकारिक बयान।');
 
-  const r = await callGroqJson(prompt(brief.title, usable, extra), 1400);
+  const r = await callGroqJson(prompt(brief.title, usable, extra), 2600);
   if (!r.ok) {
     if (r.retryAfterMs !== undefined || /^groq/.test(r.reason)) return `skipped: ${r.reason}`; // retry next run
     return reject(r.reason);
@@ -96,7 +96,7 @@ export async function maybeWriteDeepRead(): Promise<string> {
 
   let body = out.sections.map((s) => `## ${s.heading.trim()}\n${s.text.trim()}`).join('\n\n');
   if (sens.suicide) body += `\n\n${SUICIDE_HELPLINE_LINE}`;
-  const teaser = out.sections[0].text.trim().split(/\s+/).slice(0, 45).join(' ') + '…';
+  const teaser = out.sections[0].text.trim().split(/\s+/).slice(0, 55).join(' ') + '…';
   const usedSources = brief.sources.filter((s) => usable.some((u) => u.source === s.source));
 
   await db`

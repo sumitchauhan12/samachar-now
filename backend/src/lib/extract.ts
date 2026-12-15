@@ -70,7 +70,7 @@ export function extractFromHtml(html: string): Extracted {
 
   imageUrl = imageUrl ?? meta(html, 'og:image');
   return {
-    body: body.slice(0, 2500),
+    body: body.slice(0, 5000), // briefs use the first ~1800 chars; in-depth reads use more
     imageUrl: imageUrl?.startsWith('http') ? imageUrl : undefined,
   };
 }

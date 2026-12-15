@@ -16,8 +16,13 @@ export async function GET() {
     const newest = rows.reduce((m, r) => (r.newest > m ? r.newest : m), '');
     const ageHours = newest ? (Date.now() - Date.parse(newest)) / 3600_000 : Infinity;
     const ok = ageHours < 6;
+    // In-depth explainer outcomes in the last 24h (published + rejection reasons), for tuning
+    const deep = (await db`
+      SELECT COALESCE(reject_reason, 'published') AS outcome, COUNT(*)::int AS n
+      FROM articles WHERE kind = 'deep' AND created_at > NOW() - INTERVAL '24 hours'
+      GROUP BY 1 ORDER BY 2 DESC`) as { outcome: string; n: number }[];
     return NextResponse.json(
-      { ok, newest, ageHours: Math.round(ageHours * 10) / 10, categories: rows },
+      { ok, newest, ageHours: Math.round(ageHours * 10) / 10, categories: rows, deep },
       { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
