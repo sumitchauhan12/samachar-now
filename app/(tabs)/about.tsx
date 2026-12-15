@@ -1,4 +1,6 @@
-import { View, Text, Pressable, Linking, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, Pressable, Linking, ScrollView, StyleSheet, Switch, Alert } from 'react-native';
+import { isPushEnabled, setPushEnabled } from '../../services/push';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,12 +9,28 @@ import { MIN_TAP } from '../../constants/theme';
 
 const PRIVACY_URL = 'https://sumitchauhan12.github.io/samachar-now/privacy/';
 
-const SOURCES = ['अमर उजाला (amarujala.com)', 'BBC हिंदी (bbc.com/hindi)'];
+const SOURCES = [
+  'अमर उजाला (amarujala.com)', 'BBC हिंदी (bbc.com/hindi)', 'ABP न्यूज़ (abplive.com)',
+  'आज तक (aajtak.in)', 'TV9 भारतवर्ष (tv9hindi.com)',
+  'आज का इतिहास: विकिपीडिया (CC BY-SA 4.0)',
+];
 
 export default function AboutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const openEmail = () => Linking.openURL('mailto:sumitrajsinghchauhan@gmail.com');
+  const [push, setPush] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  useEffect(() => { isPushEnabled().then(setPush); }, []);
+  const togglePush = async (next: boolean) => {
+    setPushBusy(true);
+    const result = await setPushEnabled(next);
+    setPush(result);
+    setPushBusy(false);
+    if (next && !result) {
+      Alert.alert('सूचनाएँ चालू नहीं हो सकीं', 'फ़ोन की सेटिंग में समाचारग्राम के लिए सूचनाओं (Notifications) की अनुमति दें और फिर से प्रयास करें।');
+    }
+  };
 
   return (
     <ScrollView
@@ -22,6 +40,22 @@ export default function AboutScreen() {
     >
       <Text style={styles.appName}>समाचारग्राम</Text>
       <Text style={styles.tagline}>हिंदी में ताज़ा और विश्वसनीय खबरें</Text>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>सूचनाएँ</Text>
+        <View style={styles.switchRow}>
+          <Text style={[styles.body, { flex: 1 }]}>दिन की बड़ी खबरें — सुबह, दोपहर और शाम (दिन में 3 बार)</Text>
+          <Switch
+            testID="push-switch"
+            value={push}
+            disabled={pushBusy}
+            onValueChange={togglePush}
+            trackColor={{ true: Colors.accentStrong, false: Colors.borderStrong }}
+            thumbColor={Colors.surfaceRaised}
+            accessibilityLabel="दिन की बड़ी खबरों की सूचनाएँ"
+          />
+        </View>
+      </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>संपर्क करें</Text>
@@ -85,7 +119,7 @@ export default function AboutScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>ऐप के बारे में</Text>
         <Text style={styles.body}>
-          समाचारग्राम एक स्वतंत्र हिंदी समाचार ऐप है जो प्रमुख स्रोतों से समाचार लेकर हिंदी में सारांश देता है। हम कोई व्यक्तिगत डेटा संग्रहीत नहीं करते और कोई विज्ञापन नहीं दिखाते।
+          समाचारग्राम एक स्वतंत्र हिंदी समाचार ऐप है जो प्रमुख स्रोतों से समाचार लेकर हिंदी में सारांश देता है। हम कोई खाता नहीं बनवाते, कोई व्यक्तिगत जानकारी नहीं मांगते और कोई विज्ञापन नहीं दिखाते। सूचनाएँ चालू करने पर केवल सूचना भेजने का एक टोकन हमारे सर्वर पर रहता है, जो सूचनाएँ बंद करते ही हटा दिया जाता है।
         </Text>
       </View>
 
@@ -96,6 +130,7 @@ export default function AboutScreen() {
 }
 
 const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   container: {
     flex: 1,
     backgroundColor: Colors.background,

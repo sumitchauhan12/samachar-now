@@ -37,6 +37,22 @@ export function initSchema(): Promise<void> {
       await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'brief'`;
       await db`ALTER TABLE articles ADD COLUMN IF NOT EXISTS body_hindi TEXT`;
       await db`
+        CREATE TABLE IF NOT EXISTS push_tokens (
+          token       TEXT PRIMARY KEY,
+          created_at  TIMESTAMPTZ DEFAULT NOW(),
+          last_seen   TIMESTAMPTZ DEFAULT NOW()
+        )
+      `;
+      await db`
+        CREATE TABLE IF NOT EXISTS push_log (
+          id          BIGSERIAL PRIMARY KEY,
+          article_id  UUID NOT NULL,
+          sent_at     TIMESTAMPTZ DEFAULT NOW(),
+          recipients  INT NOT NULL DEFAULT 0,
+          errors      INT NOT NULL DEFAULT 0
+        )
+      `;
+      await db`
         CREATE TABLE IF NOT EXISTS history_days (
           day         TEXT PRIMARY KEY,
           items       JSONB NOT NULL,
