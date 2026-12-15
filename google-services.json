@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "32767104368",
+    "project_id": "samachargram-push",
+    "storage_bucket": "samachargram-push.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:32767104368:android:91e51c9545a98b638e6bb5",
+        "android_client_info": { "package_name": "com.samachar.now" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyBwdrjERNfWixwmxGowUfNc5AihqEyiets" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

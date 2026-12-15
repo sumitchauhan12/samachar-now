@@ -98,6 +98,18 @@
     {
       "path": "/api/cron/refresh",
       "schedule": "5 23 * * *"
+    },
+    {
+      "path": "/api/cron/digest",
+      "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/cron/digest",
+      "schedule": "30 7 * * *"
+    },
+    {
+      "path": "/api/cron/digest",
+      "schedule": "30 13 * * *"
     }
   ]
 }
