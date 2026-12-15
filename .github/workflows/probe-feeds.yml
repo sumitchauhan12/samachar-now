@@ -2,6 +2,10 @@ name: Probe news feeds
 on:
   workflow_dispatch:
     inputs:
+      script:
+        description: 'Script in backend/scripts to run'
+        required: false
+        default: 'probe-feeds.mts'
       urls:
         description: 'Space-separated feed URLs (empty = backend/scripts/candidates.txt)'
         required: false
@@ -15,4 +19,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: npx tsx scripts/probe-feeds.mts ${{ inputs.urls }}
+      - run: npx tsx scripts/${{ inputs.script || 'probe-feeds.mts' }} ${{ inputs.urls }}
