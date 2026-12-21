@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function HistoryPage() {
   const day = istDayKey();
-  if (!process.env.DATABASE_URL) return <main className="wrap" />;
+  if (!process.env.POSTGRES_URL) return <main className="wrap" />;
   await initSchema();
   let items = await getHistoryDay(day);
   if (!items) { await ensureHistoryDay(day).catch(() => ''); items = await getHistoryDay(day); }
