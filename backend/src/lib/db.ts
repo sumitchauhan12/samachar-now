@@ -36,7 +36,7 @@ export function getLegacyDb(): Sql {
 }
 
 /** Cut-over switch. Flipped to 'supabase' once the data is copied (see api/admin/migrate). */
-const PRIMARY: 'neon' | 'supabase' = 'neon';
+const PRIMARY: 'neon' | 'supabase' = 'supabase';
 
 export function usingSupabase(): boolean {
   return !!process.env.POSTGRES_URL && (process.env.DB_PRIMARY ?? PRIMARY) === 'supabase';
