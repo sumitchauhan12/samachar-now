@@ -7,6 +7,6 @@ jobs:
     steps:
       - name: Run copy
         run: |
-          curl -sS --max-time 310 -X POST \
+          curl -sS --max-time 310 -w "\nHTTP %{http_code}\n" -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             https://backend-one-indol-18.vercel.app/api/admin/migrate
