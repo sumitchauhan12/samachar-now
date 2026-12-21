@@ -1,14 +1,11 @@
-import { neon } from '@neondatabase/serverless';
 import postgres from 'postgres';
 
 /**
  * SamacharGram's own database: Supabase Postgres in Mumbai (POSTGRES_URL, the
- * pooled connection Vercel's Supabase integration provides). The old Neon
- * database (DATABASE_URL, shared with Train Kahan Pahunchi) is only read by the
- * one-off migration route, and only while DB_PRIMARY=neon is set.
+ * pooled connection from Vercel's Supabase integration). Until Dec 2026 the
+ * app shared a Neon database with Train Kahan Pahunchi; it was moved out then.
  *
- * Both drivers accept sql`...` tagged templates; for plain (text, params) calls
- * this wrapper maps to postgres.js `unsafe`.
+ * Accepts sql`...` tagged templates and plain (text, params) calls.
  */
 type Sql = {
   (strings: TemplateStringsArray, ...values: unknown[]): Promise<any[]>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -17,10 +14,11 @@ type Sql = {
 
 let pg: ReturnType<typeof postgres> | null = null;
 
-function supabase(): Sql {
+export function getDb(): Sql {
+  if (!process.env.POSTGRES_URL) throw new Error('POSTGRES_URL is not set');
   if (!pg) {
     // Transaction pooler (port 6543) → no prepared statements; one connection per function instance.
-    pg = postgres(process.env.POSTGRES_URL!, { prepare: false, max: 1, ssl: 'require', idle_timeout: 20 });
+    pg = postgres(process.env.POSTGRES_URL, { prepare: false, max: 1, ssl: 'require', idle_timeout: 20 });
   }
   const sql = pg;
   return ((first: TemplateStringsArray | string, ...rest: unknown[]) =>
@@ -29,34 +27,12 @@ function supabase(): Sql {
       : sql(first, ...(rest as never[]))) as unknown as Sql;
 }
 
-/** The old shared Neon database (read-only use: migration). */
-export function getLegacyDb(): Sql {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
-  return neon(process.env.DATABASE_URL) as unknown as Sql;
-}
-
-/** Cut-over switch. Flipped to 'supabase' once the data is copied (see api/admin/migrate). */
-const PRIMARY: 'neon' | 'supabase' = 'supabase';
-
-export function usingSupabase(): boolean {
-  return !!process.env.POSTGRES_URL && (process.env.DB_PRIMARY ?? PRIMARY) === 'supabase';
-}
-
-export function getSupabaseDb(): Sql {
-  if (!process.env.POSTGRES_URL) throw new Error('POSTGRES_URL is not set');
-  return supabase();
-}
-
-export function getDb(): Sql {
-  return usingSupabase() ? supabase() : getLegacyDb();
-}
-
 let schemaReady: Promise<void> | null = null;
 
 /** Idempotent schema setup + migrations. Cached per warm function instance. */
 export function initSchema(): Promise<void> {
   if (!schemaReady) {
-    schemaReady = ensureSchema(getDb(), usingSupabase()).catch((e) => {
+    schemaReady = ensureSchema(getDb()).catch((e) => {
       schemaReady = null;
       throw e;
     });
@@ -64,7 +40,7 @@ export function initSchema(): Promise<void> {
   return schemaReady;
 }
 
-export async function ensureSchema(db: Sql, isSupabase: boolean): Promise<void> {
+async function ensureSchema(db: Sql): Promise<void> {
       {
       await db`
         CREATE TABLE IF NOT EXISTS articles (
@@ -136,7 +112,7 @@ export async function ensureSchema(db: Sql, isSupabase: boolean): Promise<void> 
           created_at  TIMESTAMPTZ DEFAULT NOW()
         )
       `;
-      if (isSupabase) {
+      {
         // Supabase exposes the public schema through its REST API with a public
         // key. Row-level security with no policies closes that door; our server
         // connects as the table owner, which RLS does not restrict.

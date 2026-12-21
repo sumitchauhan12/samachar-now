@@ -9,7 +9,6 @@
     "test": "npx tsx src/lib/rss.test.ts && npx tsx src/lib/guardrails.test.ts && npx tsx src/lib/cluster.test.ts"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^0.10.4",
     "next": "^16.2.9",
     "postgres": "^3.4.11",
     "react": "^19.0.0",

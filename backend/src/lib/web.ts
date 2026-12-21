@@ -42,7 +42,7 @@ const COLS = `id, url, category, title_hindi, summary_hindi, body_hindi, source,
               image_url, sources, source_count, kind`;
 
 export async function getStories(category: string, limit = 40): Promise<WebStory[]> {
-  if (!process.env.DATABASE_URL) return []; // CI builds have no database; pages fill in on first revalidate
+  if (!process.env.POSTGRES_URL) return []; // CI builds have no database; pages fill in on first revalidate
   await initSchema();
   const db = getDb();
   if (category === 'deep') {
@@ -61,7 +61,7 @@ export async function getStories(category: string, limit = 40): Promise<WebStory
 }
 
 export async function getStory(id: string): Promise<WebStory | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !process.env.DATABASE_URL) return null;
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !process.env.POSTGRES_URL) return null;
   await initSchema();
   const rows = (await getDb()(
     `SELECT ${COLS} FROM articles WHERE id=$1 AND status='published' AND report_count < $2`,
