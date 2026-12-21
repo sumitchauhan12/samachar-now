@@ -1,0 +1,12 @@
+# One-off: copy SamacharGram data from the old shared Neon DB to its own Supabase DB.
+name: DB migrate (Neon → Supabase)
+on: workflow_dispatch
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run copy
+        run: |
+          curl -sS --max-time 310 -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            https://backend-one-indol-18.vercel.app/api/admin/migrate
