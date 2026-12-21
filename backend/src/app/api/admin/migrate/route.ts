@@ -38,7 +38,8 @@ export async function POST(req: NextRequest) {
       if (!rows.length) break;
       const json = JSON.stringify(rows.map((r) => r.r));
       const ins = await to(
-        `INSERT INTO ${t.name} SELECT * FROM jsonb_populate_recordset(NULL::${t.name}, $1::jsonb)
+        `INSERT INTO ${t.name} SELECT * FROM jsonb_populate_recordset(NULL::${t.name},
+           (SELECT CASE WHEN jsonb_typeof(v) = 'string' THEN (v #>> '{}')::jsonb ELSE v END FROM (SELECT $1::jsonb AS v) s))
          ON CONFLICT (${t.key}) DO NOTHING RETURNING 1`, [json]);
       copied += ins.length;
     }
