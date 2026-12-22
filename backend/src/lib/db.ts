@@ -116,6 +116,9 @@ async function ensureSchema(db: Sql): Promise<void> {
         // Supabase exposes the public schema through its REST API with a public
         // key. Row-level security with no policies closes that door; our server
         // connects as the table owner, which RLS does not restrict.
+        // Repair JSON values stored as quoted strings by the first post-move deploy (idempotent).
+        await db`UPDATE articles SET sources = (sources #>> '{}')::jsonb WHERE jsonb_typeof(sources) = 'string'`;
+        await db`UPDATE history_days SET items = (items #>> '{}')::jsonb WHERE jsonb_typeof(items) = 'string'`;
         for (const table of ['articles', 'push_tokens', 'push_log', 'history_days', 'refresh_lock', 'reports']) {
           await db(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
         }
