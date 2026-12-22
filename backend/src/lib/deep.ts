@@ -122,7 +122,7 @@ export async function maybeWriteDeepRead(): Promise<string> {
                           image_url, status, kind, sources, source_count, published_at)
     VALUES (${key}, ${brief.category}, ${brief.title}, ${out.titleHindi.trim()}, ${teaser}, ${body},
             ${usedSources.map((s) => s.source).join(', ')}, ${brief.image_url}, 'published', 'deep',
-            ${JSON.stringify(usedSources)}::jsonb, ${usedSources.length}, NOW())
+            ${JSON.stringify(usedSources)}::text::jsonb, ${usedSources.length}, NOW())
     ON CONFLICT (url) DO NOTHING`;
   return `published deep for ${brief.id}`;
 }

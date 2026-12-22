@@ -103,6 +103,7 @@ export async function runRefresh(): Promise<RefreshResult> {
     SELECT id, title, sources FROM articles
     WHERE status = 'published' AND kind = 'brief' AND created_at > NOW() - INTERVAL '48 hours'`) as
     { id: string; title: string; sources: SourceRef[] | null }[];
+  for (const r of recent) if (typeof r.sources === 'string') r.sources = JSON.parse(r.sources);
   const recentToks = recent.map((r) => storyTokens(r.title));
 
   let mergedInto = 0;
@@ -118,7 +119,7 @@ export async function runRefresh(): Promise<RefreshResult> {
       const add = sources.filter((s) => !have.has(s.source));
       if (add.length) {
         const merged = [...(r.sources ?? []), ...add];
-        await db`UPDATE articles SET sources = ${JSON.stringify(merged)}::jsonb, source_count = ${merged.length}
+        await db`UPDATE articles SET sources = ${JSON.stringify(merged)}::text::jsonb, source_count = ${merged.length}
                  WHERE id = ${r.id}`;
         r.sources = merged;
         mergedInto++;
@@ -222,7 +223,7 @@ export async function runRefresh(): Promise<RefreshResult> {
                             published_at, image_url, status, reject_reason, sources, source_count)
       VALUES (${a.url}, ${c.category}, ${a.title}, ${titleHindi}, ${summaryHindi}, ${a.source},
               ${a.publishedAt}, ${imageUrl}, ${reason ? 'rejected' : 'published'}, ${reason},
-              ${JSON.stringify(c.sources)}::jsonb, ${c.sources.length})
+              ${JSON.stringify(c.sources)}::text::jsonb, ${c.sources.length})
       ON CONFLICT (url) DO NOTHING`;
     if (reason) {
       const k = reason.split(':')[0];

@@ -101,7 +101,7 @@ ${events.map((e, i) => `${i}. ${e.text}`).join('\n')}`;
   }
   if (items.length < 3) return `too few valid (${items.length})`;
   items.sort((a, b) => b.year - a.year);
-  await db`INSERT INTO history_days (day, items) VALUES (${day}, ${JSON.stringify(items)}::jsonb)
+  await db`INSERT INTO history_days (day, items) VALUES (${day}, ${JSON.stringify(items)}::text::jsonb)
            ON CONFLICT (day) DO NOTHING`;
   return `created ${items.length}`;
 }
